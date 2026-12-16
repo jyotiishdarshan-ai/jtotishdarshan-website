@@ -1,0 +1,303 @@
+import mongoose, { Schema, type Model } from "mongoose";
+import type { CourseInput, ServiceInput, BlogPostInput, CategoryInput, TestimonialInput, FaqInput, GalleryItemInput } from "@/lib/validations/content";
+import { CURRENCIES, LANGUAGES, LEVELS, MODES } from "@/lib/validations/content";
+import { build, faqList, media, seo, slug, status, str } from "./shared";
+
+type Id = mongoose.Types.ObjectId;
+const ref = (model: string) => ({ type: Schema.Types.ObjectId, ref: model, default: null });
+
+/** Reuse compiled models across hot reloads. */
+function model<T>(name: string, schema: Schema): Model<T> {
+  return (mongoose.models[name] as Model<T>) ?? mongoose.model<T>(name, schema as unknown as Schema<T>);
+}
+
+/* ---------- People ---------- */
+export interface UserDoc {
+  _id: Id;
+  name: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
+  role: "admin" | "student";
+  active: boolean;
+  createdAt: Date;
+}
+const userSchema = build({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  phone: str,
+  passwordHash: { type: String, required: true, select: false },
+  role: { type: String, enum: ["admin", "student"], default: "student", index: true },
+  active: { type: Boolean, default: true },
+});
+export const User = model<UserDoc>("User", userSchema);
+
+/* ---------- Content ---------- */
+const categorySchema = build({
+  name: { type: String, required: true, trim: true },
+  slug,
+  type: { type: String, enum: ["course", "blog"], required: true },
+  description: str,
+  order: { type: Number, default: 0 },
+});
+categorySchema.index({ type: 1, slug: 1 }, { unique: true });
+export const Category = model<CategoryInput>("Category", categorySchema);
+
+const lessonSchema = new Schema(
+  {
+    key: { type: String, required: true },
+    title: { type: String, required: true, trim: true },
+    durationMinutes: { type: Number, default: 0 },
+    videoSource: { type: String, enum: ["none", "upload", "link"], default: "none" },
+    video: media,
+    videoUrl: str,
+    pdf: media,
+    content: { type: String, default: "" },
+    isPreview: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+const moduleSchema = new Schema(
+  { key: { type: String, required: true }, title: { type: String, required: true, trim: true }, lessons: { type: [lessonSchema], default: [] } },
+  { _id: false },
+);
+const courseSchema = build({
+  title: { type: String, required: true, trim: true },
+  slug: { ...slug, unique: true },
+  shortDescription: str,
+  description: { type: String, default: "" },
+  thumbnail: media,
+  banner: media,
+  price: { type: Number, required: true, min: 0 },
+  discountPrice: { type: Number, default: null, min: 0 },
+  currency: { type: String, enum: CURRENCIES, default: "INR" },
+  level: { type: String, enum: LEVELS, default: "Beginner" },
+  language: { type: String, enum: LANGUAGES, default: "Hindi" },
+  mode: { type: String, enum: MODES, default: "Online" },
+  duration: str,
+  category: ref("Category"),
+  tags: { type: [String], default: [] },
+  instructor: {
+    type: new Schema({ name: str, title: str, bio: str, photo: media }, { _id: false }),
+    default: () => ({ name: "", title: "", bio: "", photo: null }),
+  },
+  modules: { type: [moduleSchema], default: [] },
+  outcomes: { type: [String], default: [] },
+  requirements: { type: [String], default: [] },
+  faqs: faqList,
+  status,
+  featured: { type: Boolean, default: false },
+  seo,
+});
+courseSchema.index({ status: 1, featured: -1, createdAt: -1 });
+export const Course = model<CourseInput>("Course", courseSchema);
+
+const serviceSchema = build({
+  title: { type: String, required: true, trim: true },
+  slug: { ...slug, unique: true },
+  shortDescription: str,
+  description: { type: String, default: "" },
+  icon: { type: String, default: "star" },
+  image: media,
+  price: { type: Number, default: null, min: 0 },
+  currency: { type: String, enum: CURRENCIES, default: "INR" },
+  duration: str,
+  benefits: { type: [String], default: [] },
+  faqs: faqList,
+  order: { type: Number, default: 0 },
+  featured: { type: Boolean, default: false },
+  status,
+  seo,
+});
+export const Service = model<ServiceInput>("Service", serviceSchema);
+
+const blogPostSchema = build({
+  title: { type: String, required: true, trim: true },
+  slug: { ...slug, unique: true },
+  excerpt: str,
+  content: { type: String, default: "" },
+  cover: media,
+  category: ref("Category"),
+  tags: { type: [String], default: [] },
+  author: str,
+  status,
+  publishedAt: { type: Date, default: null },
+  seo,
+});
+blogPostSchema.index({ status: 1, publishedAt: -1 });
+export const BlogPost = model<Omit<BlogPostInput, "publishedAt"> & { publishedAt: Date | null }>("BlogPost", blogPostSchema);
+
+const testimonialSchema = build({
+  name: { type: String, required: true, trim: true },
+  role: str,
+  kind: { type: String, enum: ["text", "video"], default: "text" },
+  quote: str,
+  photo: media,
+  videoUrl: str,
+  video: media,
+  rating: { type: Number, default: 5, min: 1, max: 5 },
+  course: ref("Course"),
+  /** Set when a logged-in student wrote it as a course review. */
+  user: ref("User"),
+  visible: { type: Boolean, default: false, index: true },
+  order: { type: Number, default: 0 },
+});
+export const Testimonial = model<TestimonialInput & { user: Id | null }>("Testimonial", testimonialSchema);
+
+const faqSchema = build({
+  question: { type: String, required: true, trim: true },
+  answer: { type: String, required: true, trim: true },
+  visible: { type: Boolean, default: true },
+  order: { type: Number, default: 0 },
+});
+export const FAQ = model<FaqInput>("FAQ", faqSchema);
+
+const galleryItemSchema = build({
+  title: { type: String, required: true, trim: true },
+  album: str,
+  image: media,
+  visible: { type: Boolean, default: true },
+  order: { type: Number, default: 0 },
+});
+export const GalleryItem = model<GalleryItemInput>("GalleryItem", galleryItemSchema);
+
+/* ---------- Leads, enrollments, payments ---------- */
+export const ENQUIRY_STATUS = ["new", "read", "resolved"] as const;
+export interface EnquiryDoc {
+  _id: Id;
+  name: string;
+  phone: string;
+  email: string;
+  subject: string;
+  message: string;
+  source: "contact" | "course" | "service";
+  reference: string;
+  status: (typeof ENQUIRY_STATUS)[number];
+  createdAt: Date;
+}
+const enquirySchema = build({
+  name: { type: String, required: true },
+  phone: str,
+  email: str,
+  subject: str,
+  message: str,
+  source: { type: String, enum: ["contact", "course", "service"], default: "contact" },
+  reference: str,
+  status: { type: String, enum: ENQUIRY_STATUS, default: "new" },
+});
+enquirySchema.index({ status: 1, createdAt: -1 });
+export const Enquiry = model<EnquiryDoc>("Enquiry", enquirySchema);
+
+export const BOOKING_STATUS = ["new", "confirmed", "completed", "cancelled"] as const;
+export interface BookingDoc {
+  _id: Id;
+  service: Id | null;
+  serviceTitle: string;
+  user: Id | null;
+  name: string;
+  phone: string;
+  email: string;
+  mode: string;
+  preferredDate: string;
+  preferredTime: string;
+  birthDate: string;
+  birthTime: string;
+  birthPlace: string;
+  message: string;
+  amount: number | null;
+  currency: string;
+  paymentStatus: "unpaid" | "paid";
+  status: (typeof BOOKING_STATUS)[number];
+  createdAt: Date;
+}
+const bookingSchema = build({
+  service: ref("Service"),
+  serviceTitle: str,
+  user: ref("User"),
+  name: { type: String, required: true },
+  phone: str,
+  email: str,
+  mode: str,
+  preferredDate: str,
+  preferredTime: str,
+  birthDate: str,
+  birthTime: str,
+  birthPlace: str,
+  message: str,
+  amount: { type: Number, default: null },
+  currency: { type: String, default: "INR" },
+  paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid" },
+  status: { type: String, enum: BOOKING_STATUS, default: "new" },
+});
+bookingSchema.index({ status: 1, createdAt: -1 });
+export const Booking = model<BookingDoc>("Booking", bookingSchema);
+
+export interface EnrollmentDoc {
+  _id: Id;
+  user: Id;
+  course: Id;
+  status: "active" | "cancelled";
+  source: "manual" | "razorpay" | "free";
+  payment: Id | null;
+  completedLessons: string[];
+  lastLesson: string;
+  createdAt: Date;
+}
+const enrollmentSchema = build({
+  user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  course: { type: Schema.Types.ObjectId, ref: "Course", required: true, index: true },
+  status: { type: String, enum: ["active", "cancelled"], default: "active" },
+  source: { type: String, enum: ["manual", "razorpay", "free"], default: "manual" },
+  payment: ref("Payment"),
+  completedLessons: { type: [String], default: [] },
+  lastLesson: str,
+});
+enrollmentSchema.index({ user: 1, course: 1 }, { unique: true });
+export const Enrollment = model<EnrollmentDoc>("Enrollment", enrollmentSchema);
+
+/** One record per Razorpay order. The enrollment is created only once this is paid. */
+export interface PaymentDoc {
+  _id: Id;
+  purpose: "course" | "booking";
+  user: Id | null;
+  course: Id | null;
+  booking: Id | null;
+  /** Smallest currency unit (paise for INR). */
+  amount: number;
+  currency: string;
+  orderId: string;
+  paymentId: string;
+  status: "created" | "paid";
+}
+const paymentSchema = build({
+  purpose: { type: String, enum: ["course", "booking"], required: true },
+  user: ref("User"),
+  course: ref("Course"),
+  booking: ref("Booking"),
+  amount: { type: Number, required: true },
+  currency: { type: String, required: true },
+  orderId: { type: String, required: true, unique: true },
+  paymentId: str,
+  status: { type: String, enum: ["created", "paid"], default: "created" },
+});
+export const Payment = model<PaymentDoc>("Payment", paymentSchema);
+
+/* ---------- Settings & rate limits ---------- */
+const mixed = { type: Schema.Types.Mixed, default: undefined };
+/** One document. Each group is validated with Zod (lib/validations/settings.ts) before it is stored. */
+const siteSettingsSchema = new Schema(
+  {
+    key: { type: String, default: "site", unique: true },
+    general: mixed, theme: mixed, homepage: mixed, navigation: mixed, contact: mixed, announcement: mixed,
+    seo: mixed, payments: mixed, about: mixed, pages: mixed, labels: mixed, legal: mixed,
+  },
+  { timestamps: true, minimize: false },
+);
+export const SiteSettingsModel = model<Record<string, unknown>>("SiteSettings", siteSettingsSchema);
+
+const rateLimitSchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  count: { type: Number, default: 0 },
+  expiresAt: { type: Date, required: true, expires: 0 },
+});
+export const RateLimit = model<{ key: string; count: number; expiresAt: Date }>("RateLimit", rateLimitSchema);

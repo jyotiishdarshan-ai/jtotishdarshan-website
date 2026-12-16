@@ -1,0 +1,100 @@
+"use server";
+
+import { hash } from "bcryptjs";
+import { revalidatePath } from "next/cache";
+import { adminAction, done, fail, parseInput } from "@/lib/action";
+import { connectDB } from "@/lib/db";
+import { objectIdSchema } from "@/lib/validations/common";
+import { resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
+import { Booking, BOOKING_STATUS, Course, Enquiry, ENQUIRY_STATUS, Enrollment, User } from "@/models";
+
+const refresh = () => revalidatePath("/admin", "layout");
+const id = (v: string) => objectIdSchema.parse(v);
+
+export async function setLeadStatus(kind: "enquiry" | "booking", lead: string, status: string) {
+  return adminAction(async () => {
+    await connectDB();
+    if (kind === "enquiry") {
+      if (!(ENQUIRY_STATUS as readonly string[]).includes(status)) return fail("Unknown status.");
+      await Enquiry.updateOne({ _id: id(lead) }, { $set: { status: status as (typeof ENQUIRY_STATUS)[number] } });
+    } else {
+      if (!(BOOKING_STATUS as readonly string[]).includes(status)) return fail("Unknown status.");
+      await Booking.updateOne({ _id: id(lead) }, { $set: { status: status as (typeof BOOKING_STATUS)[number] } });
+    }
+    refresh();
+    return done(undefined, `Marked as ${status}`);
+  });
+}
+
+export async function setBookingPaid(booking: string, paid: boolean) {
+  return adminAction(async () => {
+    await connectDB();
+    await Booking.updateOne({ _id: id(booking) }, { $set: { paymentStatus: paid ? "paid" : "unpaid" } });
+    refresh();
+    return done(undefined, paid ? "Marked as paid" : "Marked as unpaid");
+  });
+}
+
+export async function deleteLead(kind: "enquiry" | "booking", lead: string) {
+  return adminAction(async () => {
+    await connectDB();
+    if (kind === "enquiry") await Enquiry.deleteOne({ _id: id(lead) });
+    else if (kind === "booking") await Booking.deleteOne({ _id: id(lead) });
+    else return fail("Unknown record.");
+    refresh();
+    return done(undefined, "Deleted");
+  });
+}
+
+export async function createStudent(input: unknown) {
+  return adminAction<{ id: string }>(async () => {
+    const parsed = parseInput(studentSchema, input);
+    if (!parsed.ok) return parsed;
+    const { password, ...profile } = parsed.data;
+    await connectDB();
+    const user = await User.create({ ...profile, passwordHash: await hash(password, 12), role: "student" });
+    refresh();
+    return done({ id: String(user._id) }, "Student added");
+  });
+}
+
+export async function resetStudentPassword(student: string, input: unknown) {
+  return adminAction(async () => {
+    const parsed = parseInput(resetPasswordSchema, input);
+    if (!parsed.ok) return parsed;
+    await connectDB();
+    const result = await User.updateOne({ _id: id(student), role: "student" }, { $set: { passwordHash: await hash(parsed.data.password, 12) } });
+    return result.matchedCount ? done(undefined, "Password updated. Share it with the student.") : fail("Student not found.");
+  });
+}
+
+export async function setStudentActive(student: string, active: boolean) {
+  return adminAction(async () => {
+    await connectDB();
+    await User.updateOne({ _id: id(student), role: "student" }, { $set: { active: Boolean(active) } });
+    refresh();
+    return done(undefined, active ? "Account enabled" : "Account disabled. They can no longer log in.");
+  });
+}
+
+export async function enrollStudent(student: string, course: string) {
+  return adminAction(async () => {
+    if (!objectIdSchema.safeParse(student).success || !objectIdSchema.safeParse(course).success) return fail("Choose a student and a course.");
+    await connectDB();
+    const [userExists, courseExists] = await Promise.all([User.exists({ _id: student, role: "student" }), Course.exists({ _id: course })]);
+    if (!userExists || !courseExists) return fail("Choose a student and a course.");
+    await Enrollment.updateOne({ user: student, course }, { $set: { status: "active" }, $setOnInsert: { source: "manual" } }, { upsert: true });
+    refresh();
+    return done(undefined, "Student enrolled");
+  });
+}
+
+/** Keeps the record and progress, so enrolling again picks up where the student left off. */
+export async function unenrollStudent(enrollment: string) {
+  return adminAction(async () => {
+    await connectDB();
+    await Enrollment.updateOne({ _id: id(enrollment) }, { $set: { status: "cancelled" } });
+    refresh();
+    return done(undefined, "Access removed. Progress is kept.");
+  });
+}

@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { objectIdSchema, optionalEmail, phoneSchema } from "./common";
+
+const name = z.string().trim().min(2, "Add your name").max(120);
+const email = z.email("Enter a valid email address").trim().toLowerCase().max(200);
+const password = z.string().min(8, "Use at least 8 characters").max(72, "Use 72 characters or fewer");
+
+/** Honeypot: hidden from people, so anything in it means a bot. */
+const trap = z.string().max(200);
+
+export const enquirySchema = z.object({
+  name,
+  phone: phoneSchema,
+  email: optionalEmail,
+  subject: z.string().trim().max(200),
+  message: z.string().trim().min(5, "Write a short message").max(3000),
+  source: z.enum(["contact", "course", "service"]),
+  reference: z.string().max(200),
+  website: trap,
+});
+export type EnquiryInput = z.infer<typeof enquirySchema>;
+
+export const CONSULT_MODES = ["Google Meet or Zoom", "WhatsApp audio or video call", "Regular audio or video call"] as const;
+export const bookingSchema = z.object({
+  service: objectIdSchema.or(z.literal("")).refine((v) => v !== "", "Choose a service"),
+  name,
+  phone: phoneSchema,
+  email: optionalEmail,
+  mode: z.enum(CONSULT_MODES),
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
+  preferredTime: z.string().max(40),
+  birthDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Enter a valid date"),
+  birthTime: z.string().max(20),
+  birthPlace: z.string().trim().max(160),
+  message: z.string().trim().max(3000),
+  website: trap,
+});
+export type BookingInput = z.infer<typeof bookingSchema>;
+
+export const loginSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(72) });
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const registerSchema = z.object({ name, email, phone: phoneSchema, password, website: trap });
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const profileSchema = z.object({ name, phone: phoneSchema });
+export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter your current password").max(72), password });
+
+export const studentSchema = z.object({ name, email, phone: phoneSchema, password });
+export const resetPasswordSchema = z.object({ password });
+
+export const reviewSchema = z.object({
+  course: objectIdSchema,
+  rating: z.number().int().min(1, "Choose a rating").max(5),
+  quote: z.string().trim().min(10, "Write at least a sentence").max(1500),
+});
