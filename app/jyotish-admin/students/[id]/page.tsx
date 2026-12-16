@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Student" };
 
 const SOURCE = { manual: "added by you", razorpay: "paid online", free: "free course" };
 
-export default async function StudentPage({ params }: PageProps<"/admin/students/[id]">) {
+export default async function StudentPage({ params }: PageProps<"/jyotish-admin/students/[id]">) {
   await requireAdminPage();
   const { id } = await params;
   if (!objectIdSchema.safeParse(id).success) notFound();
@@ -32,7 +32,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
   const all = plain<{ _id: string; title: string }[]>(courses);
   return (
     <>
-      <Link href="/admin/students" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />Students</Link>
+      <Link href="/jyotish-admin/students" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />Students</Link>
       <PageTitle title={student.name} intro={<><span className="break-all">{student.email}</span>{student.phone && `, ${student.phone}`}. Joined {formatDate(student.createdAt.toISOString())}.{!student.active && " This account is disabled."}</>}>
         <ActiveToggle student={id} active={student.active} />
       </PageTitle>

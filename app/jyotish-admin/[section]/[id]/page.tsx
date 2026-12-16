@@ -12,7 +12,7 @@ import { objectIdSchema } from "@/lib/validations/common";
 
 export const metadata: Metadata = { title: "Edit" };
 
-export default async function EditPage({ params }: PageProps<"/admin/[section]/[id]">) {
+export default async function EditPage({ params }: PageProps<"/jyotish-admin/[section]/[id]">) {
   const { section: slug, id } = await params;
   const section = await loadSection(slug);
   const isNew = id === "new";
@@ -29,7 +29,7 @@ export default async function EditPage({ params }: PageProps<"/admin/[section]/[
   const choices = await loadChoices(section.kind);
   return (
     <>
-      <Link href={`/admin/${slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />{section.title}</Link>
+      <Link href={`/jyotish-admin/${slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />{section.title}</Link>
       <PageTitle title={isNew ? section.addLabel : String(values.title ?? values.name ?? values.question)} />
       <ContentForm key={id} kind={section.kind} section={slug} id={isNew ? null : id} values={values} choices={choices} />
     </>

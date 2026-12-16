@@ -22,7 +22,7 @@ export function AddStudent() {
     schema: studentSchema,
     defaults: { name: "", email: "", phone: "", password: "" },
     action: createStudent,
-    onDone: ({ id }, message) => { toast.success(message); setOpen(false); router.push(`/admin/students/${id}`); },
+    onDone: ({ id }, message) => { toast.success(message); setOpen(false); router.push(`/jyotish-admin/students/${id}`); },
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>

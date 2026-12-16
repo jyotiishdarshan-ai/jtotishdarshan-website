@@ -9,7 +9,7 @@ const section = (type: HomeSection["type"], rest: Partial<HomeSection>): HomeSec
   type, visible: true, title: "", subtitle: "", image: null, ctaLabel: "", ctaHref: "", cta2Label: "", cta2Href: "", limit: 3, items: [], ...rest,
 });
 
-/** Starting content. Everything here can be changed in /admin; a saved group replaces its default. */
+/** Starting content. Everything here can be changed in /jyotish-admin; a saved group replaces its default. */
 export const defaultSettings: SiteSettings = {
   general: {
     siteName: "Jyotiishdarshan",

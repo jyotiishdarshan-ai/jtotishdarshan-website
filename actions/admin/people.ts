@@ -8,7 +8,7 @@ import { objectIdSchema } from "@/lib/validations/common";
 import { resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
 import { Booking, BOOKING_STATUS, Course, Enquiry, ENQUIRY_STATUS, Enrollment, User } from "@/models";
 
-const refresh = () => revalidatePath("/admin", "layout");
+const refresh = () => revalidatePath("/jyotish-admin", "layout");
 const id = (v: string) => objectIdSchema.parse(v);
 
 export async function setLeadStatus(kind: "enquiry" | "booking", lead: string, status: string) {

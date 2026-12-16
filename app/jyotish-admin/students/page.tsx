@@ -16,7 +16,7 @@ import { Enrollment, User } from "@/models";
 
 export const metadata: Metadata = { title: "Students" };
 
-export default async function StudentsPage({ searchParams }: PageProps<"/admin/students">) {
+export default async function StudentsPage({ searchParams }: PageProps<"/jyotish-admin/students">) {
   await requireAdminPage();
   const query = await searchParams;
   const page = pageNumber(query.page);
@@ -33,7 +33,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
   return (
     <>
       <PageTitle title="Students" intro="Open a student to enroll them, remove access or reset a password."><AddStudent /></PageTitle>
-      <form action="/admin/students" className="mb-5 flex max-w-md gap-2">
+      <form action="/jyotish-admin/students" className="mb-5 flex max-w-md gap-2">
         <Input type="search" name="q" key={q} defaultValue={q} aria-label="Search students" placeholder="Name, phone or email" />
         <Button type="submit" variant="outline">Search</Button>
       </form>
@@ -41,7 +41,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {students.map((s) => (
             <li key={String(s._id)}>
-              <Link href={`/admin/students/${s._id}`} className="flex items-center gap-4 p-4 hover:bg-muted">
+              <Link href={`/jyotish-admin/students/${s._id}`} className="flex items-center gap-4 p-4 hover:bg-muted">
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 font-medium">{s.name}{!s.active && <Badge variant="outline">Disabled</Badge>}</span>
                   <span className="block truncate text-sm text-muted-foreground">{s.email}</span>
@@ -53,7 +53,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
           ))}
         </ul>
       ) : <EmptyState title={q ? "No student matches" : "No students yet"} text={q ? "Try another name, phone or email." : "Students appear here when they create an account, or add one yourself."} />}
-      <Pager path="/admin/students" page={page} total={total} query={q ? { q } : {}} />
+      <Pager path="/jyotish-admin/students" page={page} total={total} query={q ? { q } : {}} />
     </>
   );
 }

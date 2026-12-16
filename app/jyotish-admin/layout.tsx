@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s | A
  * Every admin page calls requireAdminPage() itself: a layout is not run again when moving between pages,
  * so it must not be the thing that protects them. proxy.ts also turns visitors away earlier.
  */
-export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+export default async function AdminLayout({ children }: LayoutProps<"/jyotish-admin">) {
   const { general } = await getSettings();
   return (
     <div className="flex flex-1 max-lg:flex-col">

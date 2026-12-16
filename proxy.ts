@@ -12,7 +12,7 @@ export default auth((request) => {
   const { pathname, search } = request.nextUrl;
   const user = request.auth?.user;
   const isAdminApi = pathname.startsWith("/api/admin");
-  const isAdmin = isAdminApi || pathname.startsWith("/admin");
+  const isAdmin = isAdminApi || pathname.startsWith("/jyotish-admin");
 
   if (!user) {
     if (isAdminApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
@@ -26,4 +26,4 @@ export default auth((request) => {
   }
 });
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/learn/:path*", "/account/:path*"] };
+export const config = { matcher: ["/jyotish-admin/:path*", "/api/admin/:path*", "/learn/:path*", "/account/:path*"] };

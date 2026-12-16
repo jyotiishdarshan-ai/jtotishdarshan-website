@@ -28,7 +28,7 @@ export async function requireUser(next = "/learn") {
 }
 export async function requireAdminPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/admin");
+  if (!user) redirect("/login?next=/jyotish-admin");
   if (user.role !== "admin") redirect("/learn");
   return user;
 }

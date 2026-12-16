@@ -182,7 +182,7 @@ export function ContentForm({ kind, section, id, values, choices }: { kind: Cont
       toast.success(message);
       form.reset(form.getValues());
       if (id) router.refresh();
-      else router.replace(`/admin/${section}/${data.id}`);
+      else router.replace(`/jyotish-admin/${section}/${data.id}`);
     },
   });
   return (

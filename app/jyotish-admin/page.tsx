@@ -19,9 +19,9 @@ async function recentActivity(): Promise<Activity[]> {
   ]);
   type Joined = { _id: string; createdAt: string; user: { name: string } | null; course: { title: string } | null };
   return [
-    ...bookings.map((b) => ({ id: String(b._id), when: b.createdAt.toISOString(), text: `${b.name} requested ${b.serviceTitle}`, href: "/admin/bookings" })),
-    ...enquiries.map((e) => ({ id: String(e._id), when: e.createdAt.toISOString(), text: `${e.name} sent a message${e.subject && `: ${e.subject}`}`, href: "/admin/enquiries" })),
-    ...plain<Joined[]>(enrollments).map((e) => ({ id: e._id, when: e.createdAt, text: `${e.user?.name ?? "A student"} joined ${e.course?.title ?? "a course"}`, href: "/admin/students" })),
+    ...bookings.map((b) => ({ id: String(b._id), when: b.createdAt.toISOString(), text: `${b.name} requested ${b.serviceTitle}`, href: "/jyotish-admin/bookings" })),
+    ...enquiries.map((e) => ({ id: String(e._id), when: e.createdAt.toISOString(), text: `${e.name} sent a message${e.subject && `: ${e.subject}`}`, href: "/jyotish-admin/enquiries" })),
+    ...plain<Joined[]>(enrollments).map((e) => ({ id: e._id, when: e.createdAt, text: `${e.user?.name ?? "A student"} joined ${e.course?.title ?? "a course"}`, href: "/jyotish-admin/students" })),
   ].sort((a, b) => b.when.localeCompare(a.when)).slice(0, 8);
 }
 
@@ -34,16 +34,16 @@ export default async function DashboardPage() {
     Testimonial.countDocuments({ visible: false, user: { $ne: null } }), recentActivity(),
   ]);
   const stats = [
-    { label: "Bookings", value: bookings, note: `${newBookings} new`, href: "/admin/bookings" },
-    { label: "Enquiries", value: enquiries, note: `${newEnquiries} new`, href: "/admin/enquiries" },
-    { label: "Enrollments", value: enrollments, note: "active", href: "/admin/students" },
-    { label: "Courses", value: courses, note: `${published} published`, href: "/admin/courses" },
+    { label: "Bookings", value: bookings, note: `${newBookings} new`, href: "/jyotish-admin/bookings" },
+    { label: "Enquiries", value: enquiries, note: `${newEnquiries} new`, href: "/jyotish-admin/enquiries" },
+    { label: "Enrollments", value: enrollments, note: "active", href: "/jyotish-admin/students" },
+    { label: "Courses", value: courses, note: `${published} published`, href: "/jyotish-admin/courses" },
   ];
   return (
     <>
       <PageTitle title={`Namaste, ${user.name}`} intro="Here is what needs your attention.">
-        <Button asChild><Link href="/admin/courses/new">Add course</Link></Button>
-        <Button asChild variant="outline"><Link href="/admin/blog/new">Write article</Link></Button>
+        <Button asChild><Link href="/jyotish-admin/courses/new">Add course</Link></Button>
+        <Button asChild variant="outline"><Link href="/jyotish-admin/blog/new">Write article</Link></Button>
       </PageTitle>
       {!isCloudinaryConfigured() && (
         <p className="mb-6 rounded-xl border border-gold bg-secondary p-4">Image, video and PDF uploads are off until Cloudinary is connected. Add the three CLOUDINARY_ keys to your environment variables.</p>
@@ -59,7 +59,7 @@ export default async function DashboardPage() {
           </li>
         ))}
       </ul>
-      {pendingReviews > 0 && <p className="mt-6 rounded-xl bg-secondary p-4">{pendingReviews} student {pendingReviews === 1 ? "review is" : "reviews are"} waiting for approval. <Link href="/admin/testimonials" className="text-primary underline underline-offset-4">Review now</Link></p>}
+      {pendingReviews > 0 && <p className="mt-6 rounded-xl bg-secondary p-4">{pendingReviews} student {pendingReviews === 1 ? "review is" : "reviews are"} waiting for approval. <Link href="/jyotish-admin/testimonials" className="text-primary underline underline-offset-4">Review now</Link></p>}
       <section className="mt-10">
         <h2 className="text-2xl">Recent activity</h2>
         {activity.length ? (

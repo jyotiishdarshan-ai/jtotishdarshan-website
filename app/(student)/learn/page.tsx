@@ -20,7 +20,7 @@ export default async function MyCoursesPage() {
           <p className="mt-2 text-muted-foreground">Namaste, {user.name}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {user.role === "admin" && <Button asChild variant="outline"><Link href="/admin">Admin</Link></Button>}
+          {user.role === "admin" && <Button asChild variant="outline"><Link href="/jyotish-admin">Admin</Link></Button>}
           <Button asChild variant="outline"><Link href="/account">Account</Link></Button>
         </div>
       </div>

@@ -53,7 +53,7 @@ export async function LeadPage({ type, query }: { type: keyof typeof KINDS; quer
   await requireAdminPage();
   await connectDB();
   const kind = KINDS[type];
-  const path = `/admin/${type}`;
+  const path = `/jyotish-admin/${type}`;
   const statuses = (kind.statuses as readonly string[]).map((value) => ({ value, label: statusLabel(value) }));
   const status = statuses.find((s) => s.value === query.status)?.value ?? "all";
   const page = pageNumber(query.page);

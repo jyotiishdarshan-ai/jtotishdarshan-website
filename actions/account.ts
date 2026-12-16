@@ -19,7 +19,7 @@ export async function login(input: unknown): Promise<ActionResult<{ home: string
   try {
     await signIn("credentials", { ...parsed.data, redirect: false });
     const user = await User.findOne({ email: parsed.data.email }).select("role").lean();
-    return done({ home: user?.role === "admin" ? "/admin" : "/learn" });
+    return done({ home: user?.role === "admin" ? "/jyotish-admin" : "/learn" });
   } catch (error) {
     if (error instanceof AuthError) {
       if ((error as { code?: string }).code === "too_many") return fail("Too many attempts. Please wait 15 minutes and try again.");

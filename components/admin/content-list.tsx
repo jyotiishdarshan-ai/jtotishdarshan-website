@@ -63,10 +63,10 @@ export function ContentList({ kind, section, rows: initial, sortable, empty, add
       const result = await duplicateCourse(row.id);
       if (!result.ok) return void toast.error(result.error);
       toast.success(result.message);
-      router.push(`/admin/${section}/${result.data.id}`);
+      router.push(`/jyotish-admin/${section}/${result.data.id}`);
     });
 
-  if (!rows.length) return <EmptyState title="Nothing here yet" text={empty}><Button asChild><Link href={`/admin/${section}/new`}>{addLabel}</Link></Button></EmptyState>;
+  if (!rows.length) return <EmptyState title="Nothing here yet" text={empty}><Button asChild><Link href={`/jyotish-admin/${section}/new`}>{addLabel}</Link></Button></EmptyState>;
 
   const word = search.toLowerCase().trim();
   const shown = rows.filter((r) => !word || `${r.title} ${r.detail}`.toLowerCase().includes(word));
@@ -79,7 +79,7 @@ export function ContentList({ kind, section, rows: initial, sortable, empty, add
       <div className="divide-y rounded-xl border bg-card" aria-busy={busy}>
         <SortableList ids={shown.map((r) => r.id)} onMove={move}>
           {shown.map((row) => {
-            const edit = `/admin/${section}/${row.id}`;
+            const edit = `/jyotish-admin/${section}/${row.id}`;
             return (
               <SortableItem key={row.id} id={row.id} label={row.title} disabled={!sortable || Boolean(word)} className="items-center bg-card p-2 first:rounded-t-xl last:rounded-b-xl sm:p-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

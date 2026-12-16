@@ -12,7 +12,7 @@ You need Node.js 20.9 or newer and a MongoDB database (a local one, or a free Mo
 2. Copy `.env.example` to `.env.local` and fill it in (see the next section).
 3. Add the admin account and sample content: `npm run seed`
 4. Start the site: `npm run dev`
-5. Open http://localhost:3000. The admin panel is at http://localhost:3000/admin.
+5. Open http://localhost:3000. The admin panel is at http://localhost:3000/jyotish-admin.
 
 The seed script only fills what is empty. Running it again never overwrites your content.
 
@@ -83,7 +83,7 @@ Students are enrolled when the payment signature is verified. The webhook covers
 | --- | --- |
 | `app/(public)` | Public pages |
 | `app/(auth)`, `app/(student)` | Login, lessons, account |
-| `app/admin` | Admin panel |
+| `app/jyotish-admin` | Admin panel |
 | `app/api` | Login, Razorpay webhook, CSV export |
 | `actions` | Server actions, the only code that changes data |
 | `components/sections` | Homepage sections, header, footer |
@@ -93,4 +93,4 @@ Students are enrolled when the payment signature is verified. The webhook covers
 
 How editing works: public pages are cached. Every admin action checks the role, validates with Zod, saves, then calls `refreshSite()` in `lib/refresh.ts`, so the change shows on the next page load. Content changed directly in the database can take up to an hour to appear.
 
-Security: `proxy.ts` turns visitors away from `/admin`, and each admin page and action checks the role again against the database. Login, registration and public forms are rate limited. Rich text is cleaned on the server before it is stored.
+Security: `proxy.ts` turns visitors away from `/jyotish-admin`, and each admin page and action checks the role again against the database. Login, registration and public forms are rate limited. Rich text is cleaned on the server before it is stored.
