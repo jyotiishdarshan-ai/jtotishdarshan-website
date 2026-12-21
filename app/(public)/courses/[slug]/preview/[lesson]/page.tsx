@@ -27,7 +27,7 @@ async function Preview({ slug, lessonKey }: { slug: string; lessonKey: string })
     <div className="wrap max-w-4xl! py-10 md:py-14">
       <Link href={`/courses/${slug}`} className="inline-flex min-h-11 items-center gap-2 text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />{found.courseTitle}</Link>
       <h1 className="mt-2 mb-8 text-4xl md:text-5xl">{found.lesson.title}</h1>
-      <LessonContent lesson={found.lesson} />
+      <LessonContent lesson={found.lesson} courseSlug={slug} />
       <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-secondary p-6">
         <p className="font-heading text-2xl font-semibold">Continue with the full course</p>
         <Button asChild size="lg"><Link href={`/courses/${slug}/enroll`}>{labels.enroll}</Link></Button>

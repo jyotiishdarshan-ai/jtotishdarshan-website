@@ -41,6 +41,12 @@ export function whatsappLink(number: string, message = "") {
   return digits ? `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}` : "";
 }
 
+/** The video id of a YouTube link (watch, youtu.be, embed, shorts or live), or null. */
+export function youtubeId(link: string): string | null {
+  const embed = embedUrl(link);
+  return embed?.startsWith("https://www.youtube-nocookie.com/embed/") ? embed.slice(39) : null;
+}
+
 /** YouTube and Vimeo page links to their embeddable player. Anything else is refused. */
 export function embedUrl(link: string): string | null {
   let url: URL;

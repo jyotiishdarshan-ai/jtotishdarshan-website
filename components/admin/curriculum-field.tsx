@@ -15,7 +15,7 @@ import { MediaField } from "./media-field";
 import { RichTextField } from "./rich-text-field";
 import { SortableItem, SortableList } from "./sortable";
 
-const VIDEO_SOURCES = [{ value: "none", label: "No video" }, { value: "link", label: "YouTube or Vimeo link" }, { value: "upload", label: "Upload a video" }];
+const VIDEO_SOURCES = [{ value: "none", label: "No video" }, { value: "link", label: "YouTube link (unlisted)" }, { value: "upload", label: "Upload a video" }];
 
 function LessonDialog({ path, onClose }: { path: string; onClose: () => void }) {
   const { trigger } = useFormContext();
@@ -29,7 +29,7 @@ function LessonDialog({ path, onClose }: { path: string; onClose: () => void }) 
           <TextField name={`${path}.title`} label="Lesson title" required className="sm:col-span-2" />
           <NumberField name={`${path}.durationMinutes`} label="Length in minutes" step={1} />
           <SelectField name={`${path}.videoSource`} label="Video" options={VIDEO_SOURCES} />
-          {source === "link" && <TextField name={`${path}.videoUrl`} label="Video link" placeholder="https://www.youtube.com/watch?v=" hint="Use an unlisted video to keep it off your channel page." className="sm:col-span-2" />}
+          {source === "link" && <TextField name={`${path}.videoUrl`} label="YouTube link" placeholder="https://youtu.be/..." hint="Paste the link of an Unlisted YouTube video. Students watch it in a locked player: the YouTube link, logo and share buttons are hidden, and only enrolled students (or anyone, for a free preview) can load it." className="sm:col-span-2" />}
           {source === "upload" && <MediaField name={`${path}.video`} label="Video file" kind="video" isPrivate className="sm:col-span-2" />}
           <MediaField name={`${path}.pdf`} label="PDF notes" kind="pdf" isPrivate className="sm:col-span-2" />
           <RichTextField name={`${path}.content`} label="Text" compact className="sm:col-span-2" />
@@ -76,15 +76,15 @@ function ModuleCard({ path, index, onRemove }: { path: string; index: number; on
   return (
     <div>
       <div className="flex items-start gap-1">
-        <TextField name={`${path}.title`} label={`Module ${index + 1}`} placeholder="Module title" className="flex-1" />
+        <TextField name={`${path}.title`} label={`Chapter ${index + 1}`} placeholder="Chapter title" className="flex-1" />
         <div className="flex pt-5.5">
-          <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} lessons of module ${index + 1}`} onClick={() => setOpen(!open)}><ChevronDown className={cn("transition-transform", !open && "-rotate-90")} /></Button>
-          <Confirm title="Delete this module?" text={`"${title || "Untitled module"}" and its ${plural(fields.length, "lesson")} will be removed when you save the course.`} action="Delete module" onConfirm={onRemove}>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Delete module ${index + 1}`}><Trash2 /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} lessons of chapter ${index + 1}`} onClick={() => setOpen(!open)}><ChevronDown className={cn("transition-transform", !open && "-rotate-90")} /></Button>
+          <Confirm title="Delete this chapter?" text={`"${title || "Untitled chapter"}" and its ${plural(fields.length, "lesson")} will be removed when you save the course.`} action="Delete chapter" onConfirm={onRemove}>
+            <Button type="button" variant="ghost" size="icon" aria-label={`Delete chapter ${index + 1}`}><Trash2 /></Button>
           </Confirm>
         </div>
       </div>
-      {lessonsInvalid && <p className="mt-2 text-sm text-destructive">A lesson in this module needs attention.</p>}
+      {lessonsInvalid && <p className="mt-2 text-sm text-destructive">A lesson in this chapter needs attention.</p>}
       {open && (
         <div className="mt-3 grid gap-1.5">
           <SortableList ids={fields.map((f) => f._row)} onMove={move}>
@@ -107,15 +107,15 @@ export function CurriculumField() {
   const { fields, append, remove, move } = useFieldArray({ control, name: "modules", keyName: "_row" });
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-muted-foreground">Group lessons into modules. Drag the handle to change the order.</p>
+      <p className="text-sm text-muted-foreground">Group lessons into chapters. Open a chapter and use Add lesson to add lessons inside it. Drag the handle to change the order.</p>
       <SortableList ids={fields.map((f) => f._row)} onMove={move}>
         {fields.map((f, i) => (
-          <SortableItem key={f._row} id={f._row} label={`module ${i + 1}`} className="rounded-xl border bg-card p-3">
+          <SortableItem key={f._row} id={f._row} label={`chapter ${i + 1}`} className="rounded-xl border bg-card p-3">
             <ModuleCard path={`modules.${i}`} index={i} onRemove={() => remove(i)} />
           </SortableItem>
         ))}
       </SortableList>
-      <Button type="button" variant="outline" className="w-fit" onClick={() => append({ key: crypto.randomUUID(), title: "", lessons: [] })}><Plus /> Add module</Button>
+      <Button type="button" variant="outline" className="w-fit" onClick={() => append({ key: crypto.randomUUID(), title: "", lessons: [] })}><Plus /> Add chapter</Button>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { done, fail, parseInput } from "@/lib/action";
 import { getSettings } from "@/lib/data";
-import { finalPrice } from "@/lib/format";
+import { connectDB } from "@/lib/db";
+import { finalPrice, youtubeId } from "@/lib/format";
 import { allowRequest } from "@/lib/rate-limit";
 import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
 import { getCurrentUser } from "@/lib/session";
@@ -58,6 +60,36 @@ export async function markLesson(courseId: string, lessonKey: string, complete: 
   if (!result.matchedCount) return fail("You are not enrolled in this course.");
   revalidatePath("/learn", "layout");
   return done(undefined);
+}
+
+/**
+ * Hands the YouTube id of one lesson to the protected player; it is never part of the page itself.
+ * Only enrolled students, admins, or anyone for a free preview lesson get it. The id is
+ * XOR-scrambled with a one-time key so it does not show up as plain text in network logs.
+ */
+export async function getLessonVideo(courseSlug: string, lessonKey: string): Promise<ActionResult<{ v: string; k: string }>> {
+  const slug = String(courseSlug);
+  const key = String(lessonKey);
+  try {
+    await connectDB();
+    const course = await Course.findOne({ slug }).select("status modules.lessons.key modules.lessons.isPreview modules.lessons.videoSource modules.lessons.videoUrl").lean();
+    const lesson = course?.modules.flatMap((m) => m.lessons).find((l) => l.key === key);
+    if (!course || !lesson || lesson.videoSource !== "link") return fail("This video was not found.");
+    const user = await getCurrentUser();
+    const allowed =
+      (lesson.isPreview && course.status === "published") ||
+      user?.role === "admin" ||
+      (user ? Boolean(await Enrollment.exists({ user: user.id, course: course._id, status: "active" })) : false);
+    if (!allowed) return fail(user ? "Please enroll to watch this lesson." : "Please log in to watch this lesson.");
+    const id = youtubeId(lesson.videoUrl);
+    if (!id) return fail("This video cannot be played.");
+    const pad = randomBytes(16);
+    const bytes = Buffer.from(id, "utf8").map((b, i) => b ^ pad[i % pad.length]);
+    return done({ v: Buffer.from(bytes).toString("base64"), k: pad.toString("base64") });
+  } catch (error) {
+    console.error("[lesson video]", error);
+    return fail("The video could not be loaded. Please refresh the page.");
+  }
 }
 
 /** Reviews wait for approval in Admin > Testimonials before they appear. */

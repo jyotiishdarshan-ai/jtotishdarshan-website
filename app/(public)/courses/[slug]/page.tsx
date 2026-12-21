@@ -72,7 +72,7 @@ async function CourseDetail({ slug }: { slug: string }) {
           {course.modules.length > 0 && (
             <section>
               <h2 className="text-3xl">Curriculum</h2>
-              <p className="mt-1 text-muted-foreground">{[plural(course.modules.length, "module"), plural(lessons.length, "lesson"), formatMinutes(minutes)].filter(Boolean).join(", ")}</p>
+              <p className="mt-1 text-muted-foreground">{[plural(course.modules.length, "chapter"), plural(lessons.length, "lesson"), formatMinutes(minutes)].filter(Boolean).join(", ")}</p>
               <Accordion type="multiple" defaultValue={[course.modules[0].key]} className="mt-5 rounded-xl border bg-card px-5">
                 {course.modules.map((m) => (
                   <AccordionItem key={m.key} value={m.key}>
