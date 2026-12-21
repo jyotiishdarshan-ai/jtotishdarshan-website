@@ -60,7 +60,7 @@ export default async function LearnPage({ params, searchParams }: PageProps<"/le
         {lesson ? (
           <>
             <h1 className="mt-1 mb-6 text-3xl md:text-4xl">{lesson.title}</h1>
-            <LessonContent lesson={lesson} courseSlug={slug} watermark={user.email || user.phone || user.name} />
+            <LessonContent lesson={lesson} courseSlug={slug} watermark={[user.name, user.phone || user.email].filter(Boolean).join(" · ")} />
             <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
               <LessonActions key={lesson.key} courseId={course._id} lessonKey={lesson.key} done={completed.includes(lesson.key)} nextHref={next ? href(next.key) : null} />
               <div className="flex gap-3">

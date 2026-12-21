@@ -145,7 +145,7 @@ export function ProtectedVideo({ courseSlug, lessonKey, title, watermark }: { co
   }, [playing]);
   useEffect(() => {
     if (!watermark) return;
-    const move = setInterval(() => setSpot((s) => (s + 1 + Math.floor(Math.random() * (SPOTS.length - 1))) % SPOTS.length), 6000);
+    const move = setInterval(() => setSpot((s) => (s + 1 + Math.floor(Math.random() * (SPOTS.length - 1))) % SPOTS.length), 4000);
     return () => clearInterval(move);
   }, [watermark]);
 
@@ -223,9 +223,20 @@ export function ProtectedVideo({ courseSlug, lessonKey, title, watermark }: { co
       <div className="absolute inset-0 z-10" onClick={toggle} onDoubleClick={toggleFull} />
 
       {watermark && (
-        <span aria-hidden="true" className={cn("pointer-events-none absolute z-20 rounded bg-black/20 px-2 py-0.5 font-mono text-xs text-white/45 transition-all duration-1000 sm:text-sm", SPOTS[spot])}>
-          {watermark}
-        </span>
+        <>
+          {/* A faint diagonal pattern across the whole video, so a recording cannot crop the name out. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            <div className="absolute -inset-1/2 grid -rotate-[24deg] grid-cols-3 content-center gap-x-10 gap-y-16">
+              {Array.from({ length: 24 }, (_, i) => (
+                <span key={i} className="text-center font-mono text-[10px] whitespace-nowrap text-white/25 [text-shadow:0_0_3px_rgb(0_0_0/0.45)] sm:text-xs">{watermark}</span>
+              ))}
+            </div>
+          </div>
+          {/* A clearer label that jumps to a new spot every few seconds. */}
+          <span aria-hidden="true" className={cn("pointer-events-none absolute z-20 rounded bg-black/30 px-2 py-0.5 font-mono text-xs font-medium text-white/60 transition-all duration-1000 sm:text-sm", SPOTS[spot])}>
+            {watermark}
+          </span>
+        </>
       )}
 
       {(cover || !ready) && (
