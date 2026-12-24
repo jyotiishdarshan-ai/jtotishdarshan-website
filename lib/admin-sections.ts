@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import type { ContentKind } from "@/lib/content-registry";
 import { connectDB, plain } from "@/lib/db";
-import { finalPrice, formatDate, formatPrice, plural } from "@/lib/format";
+import { finalPrice, formatDate, formatPrice } from "@/lib/format";
 import { requireAdminPage } from "@/lib/session";
 import type { Media } from "@/lib/validations/common";
 import { BlogPost, Category, Course, Enrollment, FAQ, GalleryItem, Service, Testimonial } from "@/models";
@@ -20,6 +20,55 @@ export type Row = {
 };
 export type Choice = { value: string; label: string };
 
+/** The courses page shows more than the shared list, so it gets its own rows. */
+export type CourseRow = {
+  id: string;
+  title: string;
+  slug: string;
+  image: Media | null;
+  category: string | null;
+  price: string;
+  /** The full price, shown struck through when a discount applies. */
+  was: string | null;
+  free: boolean;
+  amount: number;
+  level: string;
+  language: string;
+  modules: number;
+  lessons: number;
+  students: number;
+  published: boolean;
+  featured: boolean;
+  /** Publishing needs a short description. */
+  ready: boolean;
+  updatedAt: string;
+  viewHref?: string;
+};
+
+export async function courseRows(): Promise<CourseRow[]> {
+  const [courses, counts, cats] = await Promise.all([
+    Course.find().select("title slug shortDescription thumbnail price discountPrice currency level language status featured category modules.lessons.key updatedAt").sort({ updatedAt: -1 }).lean(),
+    Enrollment.aggregate<{ _id: string; n: number }>([{ $match: { status: "active" } }, { $group: { _id: "$course", n: { $sum: 1 } } }]),
+    Category.find({ type: "course" }).select("name").lean(),
+  ]);
+  const students = new Map(counts.map((c) => [String(c._id), c.n]));
+  const names = new Map(cats.map((c) => [String(c._id), c.name as string]));
+  return plain<(CourseT & { updatedAt: string; category: string | null })[]>(courses).map((c) => {
+    const amount = finalPrice(c);
+    const discounted = c.discountPrice !== null && c.discountPrice < c.price;
+    return {
+      id: c._id, title: c.title, slug: c.slug, image: c.thumbnail ?? null,
+      category: c.category ? names.get(String(c.category)) ?? null : null,
+      price: amount === 0 ? "Free" : formatPrice(amount, c.currency), was: discounted ? formatPrice(c.price, c.currency) : null, free: amount === 0, amount,
+      level: c.level, language: c.language,
+      modules: c.modules.length, lessons: c.modules.reduce((n, m) => n + m.lessons.length, 0),
+      students: students.get(c._id) ?? 0,
+      published: c.status === "published", featured: c.featured, ready: Boolean(c.shortDescription),
+      updatedAt: c.updatedAt, viewHref: c.status === "published" ? `/courses/${c.slug}` : undefined,
+    };
+  });
+}
+
 type Section = {
   kind: ContentKind;
   title: string;
@@ -35,18 +84,8 @@ const byOrder = { order: 1, createdAt: 1 } as const;
 export const sections: Record<string, Section> = {
   courses: {
     kind: "course", title: "Courses", intro: "Add courses, build the curriculum and choose what is published.", addLabel: "Add course", empty: "Add your first course to start enrolling students.", sortable: false,
-    rows: async () => {
-      const [courses, counts] = await Promise.all([
-        Course.find().select("title slug thumbnail price discountPrice currency level language status featured modules.lessons.key").sort({ createdAt: -1 }).lean(),
-        Enrollment.aggregate<{ _id: string; n: number }>([{ $match: { status: "active" } }, { $group: { _id: "$course", n: { $sum: 1 } } }]),
-      ]);
-      const students = new Map(counts.map((c) => [String(c._id), c.n]));
-      return plain<CourseT[]>(courses).map((c) => ({
-        id: c._id, title: c.title, image: c.thumbnail, viewHref: c.status === "published" ? `/courses/${c.slug}` : undefined,
-        detail: [finalPrice(c) === 0 ? "Free" : formatPrice(finalPrice(c), c.currency), c.level, plural(c.modules.reduce((n, m) => n + m.lessons.length, 0), "lesson"), plural(students.get(c._id) ?? 0, "student")].join(", "),
-        toggles: [{ field: "status", label: "Published", value: c.status === "published" }, { field: "featured", label: "Featured", value: c.featured }],
-      }));
-    },
+    // The courses page has its own table: see courseRows()
+    rows: async () => [],
   },
   services: {
     kind: "service", title: "Services", intro: "Drag to change the order on the website.", addLabel: "Add service", empty: "Add the consultations you offer.", sortable: true,
