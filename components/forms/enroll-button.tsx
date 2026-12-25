@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -22,5 +23,9 @@ export function EnrollButton({ courseId, slug, label }: { courseId: string; slug
       toast.success("You are enrolled. Welcome!");
       router.push(`/learn/${slug}`);
     });
-  return <Button size="lg" className="mt-5" disabled={busy} onClick={enroll}>{busy ? "One moment…" : label}</Button>;
+  return (
+    <Button variant="cta" size="lg" className="w-full" disabled={busy} onClick={enroll}>
+      {busy ? <><LoaderCircle className="animate-spin" aria-hidden="true" /> One moment…</> : label}
+    </Button>
+  );
 }

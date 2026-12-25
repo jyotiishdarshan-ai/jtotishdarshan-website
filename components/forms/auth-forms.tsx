@@ -25,10 +25,9 @@ const go = (path: string) => window.location.assign(path);
 const textLink = "font-medium text-primary underline underline-offset-4 dark:text-gold-text";
 const formClass = "relative grid gap-5 [&_input]:h-12 [&_input]:text-base";
 
-/** The dark theme's primary is a pale tint, so the main action uses gold there, like the header. */
 function SubmitButton({ busy, busyLabel, children }: { busy: boolean; busyLabel: string; children: ReactNode }) {
   return (
-    <Button type="submit" size="lg" disabled={busy} className="w-full dark:bg-gold dark:text-gold-foreground dark:hover:bg-gold/90">
+    <Button type="submit" variant="cta" size="lg" disabled={busy} className="w-full">
       {busy ? <><LoaderCircle className="animate-spin" aria-hidden="true" /> {busyLabel}</> : children}
     </Button>
   );
