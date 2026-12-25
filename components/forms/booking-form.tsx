@@ -62,7 +62,7 @@ export function BookingForm({ services, initialService = "", submitLabel, note, 
           <TextareaField name="message" label="What would you like to ask? (optional)" rows={4} className="sm:col-span-3" />
         </fieldset>
         <Honeypot />
-        <Button type="submit" size="lg" disabled={busy} className="sm:w-fit">{busy ? "Sending…" : submitLabel}</Button>
+        <Button type="submit" variant="cta" size="lg" disabled={busy} className="sm:w-fit">{busy ? "Sending…" : submitLabel}</Button>
       </form>
     </FormProvider>
   );
