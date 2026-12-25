@@ -1,5 +1,6 @@
 "use client";
 
+import { MailWarning } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -85,6 +86,18 @@ function ResendCode({ send }: { send: () => Promise<ActionResult> }) {
   return <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={resend}>{wait > 0 ? `Send again in ${wait}s` : "Send a new code"}</Button>;
 }
 
+function SpamNote() {
+  return (
+    <div className="mt-4 mb-6 flex gap-3 rounded-xl border border-primary bg-secondary p-4">
+      <MailWarning className="mt-0.5 size-6 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+      <div>
+        <p className="text-lg font-semibold">Email not in your inbox? Check your Spam folder</p>
+        <p className="mt-1">If it is there, open it and choose “Not spam”, so our next emails reach your inbox.</p>
+      </div>
+    </div>
+  );
+}
+
 const CodeField = () => <TextField name="code" label="Code from the email" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus required />;
 
 export function RegisterForm() {
@@ -127,7 +140,8 @@ function SignupCodeForm({ details, next, onBack }: { details: RegisterInput; nex
   });
   return (
     <FormProvider {...form}>
-      <p role="status" className="mb-6">We sent a 6-digit code to <strong className="break-all">{details.email}</strong>. It works for 10 minutes. Check your spam folder too.</p>
+      <p role="status">We sent a 6-digit code to <strong className="break-all">{details.email}</strong>. It works for 10 minutes.</p>
+      <SpamNote />
       <form onSubmit={submit} noValidate className="grid gap-5">
         <CodeField />
         <Button type="submit" size="lg" disabled={busy}>{busy ? "Creating account…" : "Create account"}</Button>
@@ -176,7 +190,8 @@ function NewPasswordForm({ email, onBack }: { email: string; onBack: () => void 
   });
   return (
     <FormProvider {...form}>
-      <p role="status" className="mb-6">If <strong className="break-all">{email}</strong> has an account, we sent it a 6-digit code. It works for 10 minutes. Check your spam folder too.</p>
+      <p role="status">If <strong className="break-all">{email}</strong> has an account, we sent it a 6-digit code. It works for 10 minutes.</p>
+      <SpamNote />
       <form onSubmit={submit} noValidate className="grid gap-5">
         <CodeField />
         <TextField name="password" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters" required />
