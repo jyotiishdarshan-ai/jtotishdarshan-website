@@ -14,7 +14,7 @@ import { Course, Enrollment, User } from "@/models";
 
 export const metadata: Metadata = { title: "Student" };
 
-const SOURCE = { manual: "added by you", razorpay: "paid online", free: "free course" };
+const SOURCE = { manual: "added by you", razorpay: "paid online", upi: "paid by UPI", free: "free course" };
 
 export default async function StudentPage({ params }: PageProps<"/jyotish-admin/students/[id]">) {
   await requireAdminPage();

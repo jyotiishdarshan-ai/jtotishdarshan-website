@@ -8,6 +8,7 @@ import { done, fail, parseInput } from "@/lib/action";
 import { signIn, signOut } from "@/lib/auth";
 import { canSendMail } from "@/lib/mailer";
 import { redeemCode, sendCode, type CodePurpose } from "@/lib/otp";
+import { samePhone } from "@/lib/phone";
 import { allowForm, allowRequest, clearRequests } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/session";
 import {
@@ -43,6 +44,7 @@ export async function adminLogin(input: unknown) {
 }
 
 const EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
+const PHONE_TAKEN = "An account with this mobile number already exists. Log in instead, or use another number.";
 const MAIL_OFF = "We cannot send emails right now. Please message us on the contact page.";
 const TOO_MANY_CODES = "Too many codes requested. Please try again in an hour.";
 const WRONG_CODE = "This code is incorrect or has expired. Check it, or ask for a new one.";
@@ -55,12 +57,13 @@ async function allowCode(purpose: CodePurpose, email: string) {
 export async function sendSignupCode(input: unknown): Promise<ActionResult> {
   const parsed = parseInput(registerSchema, input);
   if (!parsed.ok) return parsed;
-  const { email, website } = parsed.data;
+  const { email, phone, website } = parsed.data;
   if (website) return fail("We could not create this account.");
   if (!canSendMail()) return fail(MAIL_OFF);
   try {
     if (!(await allowCode("signup", email))) return fail(TOO_MANY_CODES);
     if (await User.exists({ email })) return fail(EMAIL_TAKEN, { email: "Already registered" });
+    if (await User.exists({ phone: samePhone(phone) })) return fail(PHONE_TAKEN, { phone: "Already registered" });
     await sendCode("signup", email);
     return done(undefined, "Code sent");
   } catch (error) {
@@ -78,6 +81,7 @@ export async function register(input: unknown): Promise<ActionResult<{ home: str
   try {
     if (!(await allowForm("register", 30, 3600))) return fail("Too many attempts from this network. Please try again in an hour.");
     if (await User.exists({ email: profile.email })) return fail(EMAIL_TAKEN);
+    if (await User.exists({ phone: samePhone(profile.phone) })) return fail(PHONE_TAKEN);
     if (!(await redeemCode("signup", profile.email, code))) return fail(WRONG_CODE, { code: "Incorrect or expired" });
     await User.create({ ...profile, passwordHash: await hash(password, 12), role: "student" });
     await signIn("student", { email: profile.email, password, redirect: false });

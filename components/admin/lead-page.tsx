@@ -15,7 +15,7 @@ import { Pager } from "./pager";
 type Query = Record<string, string | string[] | undefined>;
 
 /** Ten digits is an Indian number without its country code. */
-function whatsappTo(phone: string, name: string) {
+export function whatsappTo(phone: string, name: string) {
   const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
   return whatsappLink(digits.length === 10 ? `91${digits}` : digits, `Namaste ${name},`) ?? "";
 }

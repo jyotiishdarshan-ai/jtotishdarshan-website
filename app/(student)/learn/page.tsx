@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import { Clock } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MediaImage } from "@/components/shared/media-image";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/session";
-import { getMyCourses } from "@/lib/student";
+import { getMyCourses, getPendingPayments } from "@/lib/student";
 
 export const metadata: Metadata = { title: "My Courses" };
 
 export default async function MyCoursesPage() {
   const user = await requireUser("/learn");
-  const courses = await getMyCourses(user.id);
+  const [courses, pending] = await Promise.all([getMyCourses(user.id), getPendingPayments(user.id)]);
   return (
     <div className="wrap py-12 md:py-16">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -23,6 +24,16 @@ export default async function MyCoursesPage() {
           <Button asChild variant="outline"><Link href="/account">Account</Link></Button>
         </div>
       </div>
+      {pending.length > 0 && (
+        <ul className="mb-8 grid gap-3">
+          {pending.map((p) => (
+            <li key={p.id} className="flex items-start gap-3 rounded-xl border border-gold bg-card p-4">
+              <Clock className="mt-0.5 size-5 shrink-0 text-gold-text" aria-hidden="true" />
+              <div className="min-w-0"><p className="font-medium">{p.title}: we are checking your payment</p><p className="text-sm break-all text-muted-foreground">UTR {p.utr}. The course appears here once it is confirmed.</p></div>
+            </li>
+          ))}
+        </ul>
+      )}
       {courses.length ? (
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((c) => (
@@ -38,7 +49,7 @@ export default async function MyCoursesPage() {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : pending.length > 0 ? null : (
         <EmptyState title="You have no courses yet" text="When you enroll, your lessons appear here."><Button asChild><Link href="/courses">Browse courses</Link></Button></EmptyState>
       )}
     </div>

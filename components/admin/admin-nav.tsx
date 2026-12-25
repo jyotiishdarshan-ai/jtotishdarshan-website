@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, CalendarCheck, CircleHelp, ExternalLink, FileText, FolderTree, GraduationCap, Home, Image as ImageIcon, Images, LayoutDashboard, LogOut, Menu, UserRound, MessageSquare,
+  BookOpen, CalendarCheck, CircleHelp, ExternalLink, FileText, FolderTree, GraduationCap, Home, IndianRupee, Image as ImageIcon, Images, LayoutDashboard, LogOut, Menu, UserRound, MessageSquare,
   Newspaper, Quote, Settings, Sparkles, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const GROUPS: { title: string; links: [href: string, label: string, Icon: LucideIcon][] }[] = [
-  { title: "Daily", links: [["/jyotish-admin", "Dashboard", LayoutDashboard], ["/jyotish-admin/bookings", "Bookings", CalendarCheck], ["/jyotish-admin/enquiries", "Enquiries", MessageSquare], ["/jyotish-admin/students", "Students", GraduationCap]] },
+  { title: "Daily", links: [["/jyotish-admin", "Dashboard", LayoutDashboard], ["/jyotish-admin/bookings", "Bookings", CalendarCheck], ["/jyotish-admin/payments", "Payments", IndianRupee], ["/jyotish-admin/enquiries", "Enquiries", MessageSquare], ["/jyotish-admin/students", "Students", GraduationCap]] },
   { title: "Content", links: [["/jyotish-admin/courses", "Courses", BookOpen], ["/jyotish-admin/services", "Services", Sparkles], ["/jyotish-admin/blog", "Blog", Newspaper], ["/jyotish-admin/categories", "Categories", FolderTree], ["/jyotish-admin/testimonials", "Testimonials", Quote], ["/jyotish-admin/faq", "FAQ", CircleHelp], ["/jyotish-admin/gallery", "Gallery", Images]] },
   { title: "Website", links: [["/jyotish-admin/homepage", "Homepage", Home], ["/jyotish-admin/pages", "Pages", FileText], ["/jyotish-admin/settings", "Settings", Settings], ["/jyotish-admin/media", "Media library", ImageIcon]] },
 ];

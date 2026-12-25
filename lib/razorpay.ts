@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { connectDB } from "@/lib/db";
+import type { SiteSettings } from "@/lib/validations/settings";
 import { Booking, Enrollment, Payment } from "@/models";
 
 const keyId = () => process.env.RAZORPAY_KEY_ID ?? "";
@@ -10,7 +11,7 @@ export const isRazorpayConfigured = () => Boolean(keyId() && keySecret());
 export const razorpayKeyId = keyId;
 
 /** Online payment needs both: switched on in the admin, and keys present on the server. */
-export const onlinePaymentReady = (mode: "whatsapp" | "razorpay") => mode === "razorpay" && isRazorpayConfigured();
+export const onlinePaymentReady = (mode: SiteSettings["payments"]["mode"]) => mode === "razorpay" && isRazorpayConfigured();
 
 export async function createRazorpayOrder(amount: number, currency: string, receipt: string) {
   const response = await fetch("https://api.razorpay.com/v1/orders", {

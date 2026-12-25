@@ -9,7 +9,6 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { NavLink, SiteSettings } from "@/lib/validations/settings";
-import { cn } from "@/lib/utils";
 
 type Props = { general: SiteSettings["general"]; menu: NavLink[]; bookLabel: string; darkMode: boolean };
 
@@ -23,8 +22,6 @@ const sheetLink =
 const accountLink =
   "hidden h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:inline-flex " +
   "aria-[current=page]:text-primary dark:aria-[current=page]:text-gold-text";
-/** The dark theme's primary is a pale tint, so the main action uses gold there, like the hero. */
-const bookButton = "dark:bg-gold dark:text-gold-foreground dark:hover:bg-gold/90";
 
 type MenuLinkProps = Omit<ComponentProps<typeof Link>, "href" | "aria-current"> & { href: string };
 
@@ -69,7 +66,7 @@ export function SiteHeader({ general, menu, bookLabel, darkMode }: Props) {
             <CircleUserRound className="size-4.5" aria-hidden="true" />
             <span className="lg:max-xl:sr-only">My Courses</span>
           </MenuLink>
-          <Button asChild className={cn("ml-1 hidden md:inline-flex", bookButton)}><Link href="/book">{bookLabel}</Link></Button>
+          <Button asChild variant="cta" className="ml-1 hidden md:inline-flex"><Link href="/book">{bookLabel}</Link></Button>
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -96,7 +93,7 @@ export function SiteHeader({ general, menu, bookLabel, darkMode }: Props) {
                 </div>
               </nav>
               <SheetFooter className="border-t pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <Button asChild size="lg" className={bookButton}><Link href="/book" onClick={close}>{bookLabel}</Link></Button>
+                <Button asChild variant="cta" size="lg"><Link href="/book" onClick={close}>{bookLabel}</Link></Button>
               </SheetFooter>
             </SheetContent>
           </Sheet>
