@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Clock, Mail, MapPin, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { SOCIAL_ICONS, SOCIAL_NAMES, WhatsAppIcon } from "@/components/shared/brand-icons";
 import { getSettings } from "@/lib/data";
 import { whatsappLink } from "@/lib/format";
 import { SiteHeader } from "./site-header";
 
-const inlineLink = "inline-flex min-h-11 items-center gap-2 text-deep-foreground/80 underline-offset-4 hover:text-deep-foreground hover:underline";
+const footerLink = "inline-flex min-h-11 items-center gap-3 rounded-sm text-deep-foreground/80 underline-offset-4 outline-none transition-colors hover:text-deep-foreground hover:underline focus-visible:ring-3 focus-visible:ring-deep-gold/60 lg:min-h-9";
+const footerTitle = "mb-2 text-sm font-semibold text-deep-gold lg:mb-3";
+const footerNote = "flex gap-3 py-2.5 text-deep-foreground/80 lg:py-1.5";
+const footerIcon = "size-4.5 shrink-0 text-deep-gold";
 
 export async function SiteShell({ children }: { children: ReactNode }) {
   const { general, navigation, contact, announcement, labels, theme } = await getSettings();
@@ -33,19 +36,24 @@ export async function SiteShell({ children }: { children: ReactNode }) {
       <SiteHeader general={general} menu={navigation.headerMenu} bookLabel={labels.book} darkMode={theme.darkMode} />
       <main id="main" className="flex-1">{children}</main>
 
-      <footer className="bg-deep text-deep-foreground">
-        <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_2fr]">
-          <div>
-            <p className="font-heading text-2xl font-semibold">{general.siteName}</p>
-            {general.siteNameHindi && <p lang="hi" className="font-heading text-deep-gold">{general.siteNameHindi}</p>}
-            <p className="mt-4 max-w-sm text-deep-foreground/80">{navigation.footerText}</p>
+      <footer className="border-t-2 border-gold bg-deep text-deep-foreground">
+        <div className="wrap grid gap-x-12 gap-y-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:gap-x-16 lg:py-16">
+          <div className="md:col-span-2 lg:col-span-1">
+            <Link href="/" className="inline-block rounded-sm leading-tight outline-none focus-visible:ring-3 focus-visible:ring-deep-gold/60">
+              <span className="block font-heading text-3xl font-bold">{general.siteName}</span>
+              {general.siteNameHindi && <span lang="hi" className="block font-heading text-deep-gold">{general.siteNameHindi}</span>}
+            </Link>
+            {navigation.footerText && <p className="mt-4 max-w-md text-deep-foreground/80">{navigation.footerText}</p>}
             {socials.length > 0 && (
-              <ul className="mt-5 -ml-3 flex flex-wrap">
+              <ul className="mt-6 flex flex-wrap gap-2">
                 {socials.map(([key, url]) => {
                   const Icon = SOCIAL_ICONS[key];
                   return (
                     <li key={key}>
-                      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_NAMES[key]} className="grid size-11 place-items-center rounded-lg hover:bg-deep-foreground/10">
+                      <a
+                        href={url} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_NAMES[key]}
+                        className="grid size-11 place-items-center rounded-full border border-deep-foreground/25 outline-none transition-colors hover:border-gold hover:bg-gold hover:text-gold-foreground focus-visible:ring-3 focus-visible:ring-deep-gold/60"
+                      >
                         <Icon className="size-5" />
                       </a>
                     </li>
@@ -54,32 +62,36 @@ export async function SiteShell({ children }: { children: ReactNode }) {
               </ul>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+
+          <div className="grid grid-cols-2 content-start gap-8 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
             {navigation.footerColumns.map((column) => (
               <nav key={column.title} aria-label={column.title}>
-                <p className="font-semibold">{column.title}</p>
-                <ul className="mt-2">
+                <p className={footerTitle}>{column.title}</p>
+                <ul>
                   {column.links.map((l) => (
-                    <li key={l.label + l.href}><Link href={l.href || "/"} className={inlineLink}>{l.label}</Link></li>
+                    <li key={l.label + l.href}><Link href={l.href || "/"} className={footerLink}>{l.label}</Link></li>
                   ))}
                 </ul>
               </nav>
             ))}
-            {(contact.phone || contact.email || contact.address) && (
-              <div className="col-span-2 sm:col-span-1">
-                <p className="font-semibold">Reach us</p>
-                <ul className="mt-2">
-                  {contact.phone && <li><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className={inlineLink}><Phone className="size-4 shrink-0" aria-hidden="true" />{contact.phone}</a></li>}
-                  {contact.email && <li><a href={`mailto:${contact.email}`} className={`${inlineLink} break-all`}><Mail className="size-4 shrink-0" aria-hidden="true" />{contact.email}</a></li>}
-                  {contact.address && <li className="flex gap-2 py-2.5 text-deep-foreground/80"><MapPin className="mt-1 size-4 shrink-0" aria-hidden="true" /><span className="whitespace-pre-line">{contact.address}</span></li>}
-                </ul>
-              </div>
-            )}
           </div>
+
+          {(contact.phone || contact.email || contact.address || contact.hours) && (
+            <div className="min-w-0 md:max-w-72">
+              <p className={footerTitle}>Reach us</p>
+              <ul>
+                {contact.phone && <li><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className={footerLink}><Phone className={footerIcon} aria-hidden="true" />{contact.phone}</a></li>}
+                {contact.email && <li><a href={`mailto:${contact.email}`} className={footerLink}><Mail className={footerIcon} aria-hidden="true" /><span className="min-w-0 wrap-anywhere">{contact.email}</span></a></li>}
+                {contact.hours && <li className={footerNote}><Clock className={`mt-0.5 ${footerIcon}`} aria-hidden="true" /><span className="whitespace-pre-line">{contact.hours}</span></li>}
+                {contact.address && <li className={footerNote}><MapPin className={`mt-0.5 ${footerIcon}`} aria-hidden="true" /><span className="whitespace-pre-line">{contact.address}</span></li>}
+              </ul>
+            </div>
+          )}
         </div>
         {navigation.copyright && (
           <div className="border-t border-deep-foreground/15">
-            <p className="wrap py-5 text-sm text-deep-foreground/75">© {navigation.copyright}</p>
+            {/* The right side stays clear for the floating WhatsApp button. */}
+            <p className="wrap flex min-h-22 items-center pr-24! text-sm text-deep-foreground/75">© {navigation.copyright}</p>
           </div>
         )}
       </footer>
