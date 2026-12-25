@@ -1,7 +1,7 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { CircleAlert, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useController, useFormContext, type FieldError } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +49,39 @@ export function TextField({ name, label, hint, required, className, ...props }: 
     <FieldShell {...{ id, label, hint, required, className }} error={error?.message}>
       <Input id={id} {...props} {...field} value={field.value ?? ""} {...aria(id, hint, error, required)} />
     </FieldShell>
+  );
+}
+
+/** A password box with a button to show what was typed. */
+export function PasswordField({ name, label, hint, required, className, ...props }: Base & Omit<ComponentProps<"input">, "name" | "type">) {
+  const id = useId();
+  const { field, error } = useField(name);
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <FieldShell {...{ id, label, hint, required, className }} error={error?.message}>
+      <div className="relative">
+        <Input id={id} {...props} {...field} type={visible ? "text" : "password"} autoCapitalize="none" spellCheck={false} value={field.value ?? ""} {...aria(id, hint, error, required)} className="pr-12" />
+        <button
+          type="button" aria-label={visible ? "Hide password" : "Show password"} aria-controls={id} onClick={() => setVisible(!visible)}
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Icon className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+    </FieldShell>
+  );
+}
+
+/** The server's answer when a form uses `inlineErrors`. */
+export function FormError() {
+  const message = useFormContext().formState.errors.root?.message;
+  if (!message) return null;
+  return (
+    <p role="alert" className="flex gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
+      <CircleAlert className="mt-px size-4.5 shrink-0" aria-hidden="true" />
+      {message}
+    </p>
   );
 }
 
