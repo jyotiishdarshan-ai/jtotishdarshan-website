@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { getSettings } from "@/lib/data";
 import { connectDB } from "@/lib/db";
-import { sendMail } from "@/lib/mailer";
+import { letter, sendMail } from "@/lib/mailer";
 import { EmailCode } from "@/models";
 
 export type CodePurpose = "signup" | "reset";
@@ -22,8 +22,6 @@ const sign = (value: string) => {
 };
 const codeHash = (purpose: CodePurpose, email: string, code: string) => sign(`otp:${purpose}:${email}:${code}`);
 
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
 /** Emails a new six-digit code. It replaces any earlier code for the same purpose. */
 export async function sendCode(purpose: CodePurpose, email: string) {
   await connectDB();
@@ -37,13 +35,11 @@ export async function sendCode(purpose: CodePurpose, email: string) {
   const { subject, intro } = TEXT[purpose];
   const outro = `The code works for ${MINUTES} minutes. If this was not you, no action is needed.`;
   const signature = [general.siteName, contact.phone, contact.email].filter(Boolean);
-  // Plain wording, a full HTML page and the same content as text: spam filters distrust bare or mismatched emails.
   await sendMail({
     to: email,
     fromName: general.siteName,
     subject: `Your ${general.siteName} ${subject}: ${code}`,
-    text: `Namaste,\n\n${intro}\n\n${code}\n\n${outro}\n\n${signature.join("\n")}\n`,
-    html: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(general.siteName)}</title></head><body style="margin:0;background:#ffffff"><div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;max-width:480px;margin:0 auto;padding:24px;color:#222222"><p>Namaste,</p><p>${intro}</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px;margin:20px 0">${code}</p><p>${outro}</p><p style="color:#555555;font-size:14px">${signature.map(escapeHtml).join("<br>")}</p></div></body></html>`,
+    ...letter(general.siteName, [intro, { big: code }, outro], signature),
   });
 }
 

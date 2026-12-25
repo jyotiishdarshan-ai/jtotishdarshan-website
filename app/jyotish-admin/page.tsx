@@ -6,7 +6,7 @@ import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { connectDB, plain } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { requireAdminPage } from "@/lib/session";
-import { Booking, Course, Enquiry, Enrollment, Testimonial, User } from "@/models";
+import { Booking, Course, Enquiry, Enrollment, PaymentProof, Testimonial, User } from "@/models";
 
 type Activity = { id: string; when: string; text: string; href: string };
 
@@ -28,10 +28,10 @@ async function recentActivity(): Promise<Activity[]> {
 export default async function DashboardPage() {
   const user = await requireAdminPage();
   await connectDB();
-  const [courses, published, enrollments, newEnquiries, enquiries, newBookings, bookings, pendingReviews, activity] = await Promise.all([
+  const [courses, published, enrollments, newEnquiries, enquiries, newBookings, bookings, pendingReviews, pendingPayments, activity] = await Promise.all([
     Course.countDocuments(), Course.countDocuments({ status: "published" }), Enrollment.countDocuments({ status: "active" }),
     Enquiry.countDocuments({ status: "new" }), Enquiry.countDocuments(), Booking.countDocuments({ status: "new" }), Booking.countDocuments(),
-    Testimonial.countDocuments({ visible: false, user: { $ne: null } }), recentActivity(),
+    Testimonial.countDocuments({ visible: false, user: { $ne: null } }), PaymentProof.countDocuments({ status: "pending" }), recentActivity(),
   ]);
   const stats = [
     { label: "Bookings", value: bookings, note: `${newBookings} new`, href: "/jyotish-admin/bookings" },
@@ -59,6 +59,7 @@ export default async function DashboardPage() {
           </li>
         ))}
       </ul>
+      {pendingPayments > 0 && <p className="mt-6 rounded-xl border border-gold bg-secondary p-4">{pendingPayments} {pendingPayments === 1 ? "payment is" : "payments are"} waiting for you to verify. <Link href="/jyotish-admin/payments" className="text-primary underline underline-offset-4">Check now</Link></p>}
       {pendingReviews > 0 && <p className="mt-6 rounded-xl bg-secondary p-4">{pendingReviews} student {pendingReviews === 1 ? "review is" : "reviews are"} waiting for approval. <Link href="/jyotish-admin/testimonials" className="text-primary underline underline-offset-4">Review now</Link></p>}
       <section className="mt-10">
         <h2 className="text-2xl">Recent activity</h2>

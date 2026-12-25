@@ -55,6 +55,12 @@ export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter
 export const studentSchema = z.object({ name, email, phone: phoneSchema, password });
 export const resetPasswordSchema = z.object({ password });
 
+/** 12 digits for UPI. Some apps and banks show a longer ID with letters. */
+export const utrSchema = z.object({
+  utr: z.string().max(60).transform((v) => v.replace(/[\s-]/g, "").toUpperCase()).pipe(z.string().regex(/^(?=.*\d{6})[A-Z0-9]{10,35}$/, "Enter the UTR or transaction ID exactly as your payment app shows it")),
+});
+export const rejectSchema = z.object({ reason: z.string().trim().min(5, "Tell the student what was wrong").max(300) });
+
 export const reviewSchema = z.object({
   course: objectIdSchema,
   rating: z.number().int().min(1, "Choose a rating").max(5),

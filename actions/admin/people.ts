@@ -2,11 +2,13 @@
 
 import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { adminAction, done, fail, parseInput } from "@/lib/action";
 import { connectDB } from "@/lib/db";
+import { mailPaymentDecision } from "@/lib/payment-mail";
 import { objectIdSchema } from "@/lib/validations/common";
-import { resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
-import { Booking, BOOKING_STATUS, Course, Enquiry, ENQUIRY_STATUS, Enrollment, User } from "@/models";
+import { rejectSchema, resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
+import { Booking, BOOKING_STATUS, Course, Enquiry, ENQUIRY_STATUS, Enrollment, PaymentProof, User } from "@/models";
 
 const refresh = () => revalidatePath("/jyotish-admin", "layout");
 const id = (v: string) => objectIdSchema.parse(v);
@@ -96,5 +98,42 @@ export async function unenrollStudent(enrollment: string) {
     await Enrollment.updateOne({ _id: id(enrollment) }, { $set: { status: "cancelled" } });
     refresh();
     return done(undefined, "Access removed. Progress is kept.");
+  });
+}
+
+/** Gives the student the course. Changing the status first means two clicks can never both go through. */
+export async function approvePayment(proof: string) {
+  return adminAction(async () => {
+    await connectDB();
+    const found = await PaymentProof.findOne({ _id: id(proof), status: "pending" }).lean();
+    if (!found) return fail("This payment was already reviewed. Refresh the page.");
+    const [student, course] = await Promise.all([User.exists({ _id: found.user, role: "student" }), Course.findById(found.course).select("slug").lean()]);
+    if (!student || !course) return fail(student ? "This course was deleted, so there is nothing to open for the student." : "This student account no longer exists.");
+    const claimed = await PaymentProof.updateOne({ _id: found._id, status: "pending" }, { $set: { status: "approved", reviewedAt: new Date() } });
+    if (!claimed.modifiedCount) return fail("This payment was already reviewed. Refresh the page.");
+    try {
+      await Enrollment.updateOne({ user: found.user, course: found.course }, { $set: { status: "active", source: "upi" } }, { upsert: true });
+    } catch (error) {
+      await PaymentProof.updateOne({ _id: found._id }, { $set: { status: "pending", reviewedAt: null } });
+      throw error;
+    }
+    after(() => mailPaymentDecision(found, `/learn/${course.slug}`));
+    refresh();
+    return done(undefined, `Approved. ${found.name} can open the course now.`);
+  });
+}
+
+export async function rejectPayment(proof: string, input: unknown) {
+  return adminAction(async () => {
+    const parsed = parseInput(rejectSchema, input);
+    if (!parsed.ok) return parsed;
+    await connectDB();
+    const { reason } = parsed.data;
+    const found = await PaymentProof.findOneAndUpdate({ _id: id(proof), status: "pending" }, { $set: { status: "rejected", reason, reviewedAt: new Date() } }).lean();
+    if (!found) return fail("This payment was already reviewed. Refresh the page.");
+    const course = await Course.findById(found.course).select("slug").lean();
+    after(() => mailPaymentDecision(found, course ? `/courses/${course.slug}/enroll` : "/courses", reason));
+    refresh();
+    return done(undefined, "Rejected. The student can see your reason and send it again.");
   });
 }

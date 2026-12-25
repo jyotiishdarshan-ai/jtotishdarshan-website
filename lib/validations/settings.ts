@@ -80,7 +80,17 @@ export const defaultSeoSchema = z.object({
   ogImage: mediaSchema.nullable(),
 });
 
-export const paymentSettingsSchema = z.object({ mode: z.enum(["whatsapp", "razorpay"]), note: text(400) });
+export const paymentSettingsSchema = z
+  .object({
+    mode: z.enum(["whatsapp", "upi", "razorpay"]),
+    note: text(400),
+    upiQr: mediaSchema.nullable(),
+    upiId: z.string().trim().max(100).regex(/^([\w.-]{2,}@[a-z][\w.-]+)?$/i, "Enter a UPI ID like name@okhdfcbank"),
+    upiName: text(120),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mode === "upi" && !v.upiQr && !v.upiId) ctx.addIssue({ code: "custom", path: ["upiQr"], message: "Upload your QR code, or add a UPI ID" });
+  });
 
 export const aboutSchema = z.object({
   name: text(120),

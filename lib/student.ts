@@ -1,6 +1,6 @@
 import "server-only";
 import { connectDB, plain } from "@/lib/db";
-import { Course, Enrollment } from "@/models";
+import { Course, Enrollment, PaymentProof } from "@/models";
 import type { Course as CourseT } from "@/types";
 
 export type MyCourse = {
@@ -21,6 +21,13 @@ export async function getMyCourses(userId: string): Promise<MyCourse[]> {
   return plain<{ completedLessons: string[]; course: CourseT | null }[]>(rows)
     .filter((r): r is { completedLessons: string[]; course: CourseT } => r.course !== null)
     .map(({ course, completedLessons }) => ({ _id: course._id, title: course.title, slug: course.slug, thumbnail: course.thumbnail, ...progress(course, completedLessons) }));
+}
+
+/** Payments the admin has not verified yet. */
+export async function getPendingPayments(userId: string) {
+  await connectDB();
+  const rows = await PaymentProof.find({ user: userId, status: "pending" }).select("courseTitle utr").sort({ createdAt: -1 }).lean();
+  return rows.map((p) => ({ id: String(p._id), title: p.courseTitle, utr: p.utr }));
 }
 
 /** The full course, only for someone enrolled in it. Enrolled students keep access when a course goes back to draft. */

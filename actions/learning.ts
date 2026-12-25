@@ -6,12 +6,13 @@ import { done, fail, parseInput } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { connectDB } from "@/lib/db";
 import { finalPrice, youtubeId } from "@/lib/format";
+import { upiReady } from "@/lib/upi";
 import { allowRequest } from "@/lib/rate-limit";
 import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
 import { getCurrentStudent, getCurrentUser } from "@/lib/session";
 import { objectIdSchema } from "@/lib/validations/common";
-import { reviewSchema } from "@/lib/validations/forms";
-import { Course, Enrollment, Payment, Testimonial } from "@/models";
+import { reviewSchema, utrSchema } from "@/lib/validations/forms";
+import { Course, Enrollment, Payment, PaymentProof, Testimonial } from "@/models";
 import type { ActionResult, Checkout } from "@/types";
 
 /** Free courses enroll straight away. Paid ones return a Razorpay order; payment then creates the enrollment. */
@@ -43,6 +44,36 @@ export async function startEnrollment(courseId: string): Promise<ActionResult<{ 
   } catch (error) {
     console.error("[enroll]", error);
     return fail("We could not start the enrollment just now. Please try again.");
+  }
+}
+
+/** Saves the UTR of a UPI payment for the admin to verify. The course opens only when the admin approves it. */
+export async function submitPaymentProof(courseId: string, input: unknown): Promise<ActionResult> {
+  const user = await getCurrentStudent();
+  if (!user) return fail("Please log in again.");
+  if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
+  const parsed = parseInput(utrSchema, input);
+  if (!parsed.ok) return parsed;
+  try {
+    if (!(await allowRequest("payment-proof", user.id, 10, 3600))) return fail("Too many attempts. Please wait an hour, or message us.");
+    const [course, { payments }] = await Promise.all([Course.findOne({ _id: courseId, status: "published" }).select("title price discountPrice currency").lean(), getSettings()]);
+    if (!course) return fail("This course is not open for enrollment.");
+    if (!upiReady(payments, course.currency)) return fail("UPI payment is not available right now. If you have already paid, please message us.");
+    if (await Enrollment.exists({ user: user.id, course: courseId, status: "active" })) return fail("You are already enrolled. Open it from My Courses.");
+    // The price always comes from the database, never from the browser.
+    await PaymentProof.create({
+      user: user.id, course: courseId, courseTitle: course.title, name: user.name, email: user.email, phone: user.phone,
+      amount: finalPrice(course), currency: course.currency, utr: parsed.data.utr,
+    });
+    return done(undefined);
+  } catch (error) {
+    const duplicate = error as { code?: number; keyPattern?: Record<string, unknown> };
+    if (duplicate.code === 11000)
+      return duplicate.keyPattern?.utr
+        ? fail("This payment was already used.", { utr: "This number was already sent. Check it, or message us." })
+        : fail("We already have your payment details for this course and are checking them.");
+    console.error("[payment proof]", error);
+    return fail("We could not save this just now. Please try again.");
   }
 }
 

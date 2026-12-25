@@ -237,7 +237,7 @@ export interface EnrollmentDoc {
   user: Id;
   course: Id;
   status: "active" | "cancelled";
-  source: "manual" | "razorpay" | "free";
+  source: "manual" | "razorpay" | "upi" | "free";
   payment: Id | null;
   completedLessons: string[];
   lastLesson: string;
@@ -247,7 +247,7 @@ const enrollmentSchema = build({
   user: { type: Schema.Types.ObjectId, ref: "User", required: true },
   course: { type: Schema.Types.ObjectId, ref: "Course", required: true, index: true },
   status: { type: String, enum: ["active", "cancelled"], default: "active" },
-  source: { type: String, enum: ["manual", "razorpay", "free"], default: "manual" },
+  source: { type: String, enum: ["manual", "razorpay", "upi", "free"], default: "manual" },
   payment: ref("Payment"),
   completedLessons: { type: [String], default: [] },
   lastLesson: str,
@@ -281,6 +281,46 @@ const paymentSchema = build({
   status: { type: String, enum: ["created", "paid"], default: "created" },
 });
 export const Payment = model<PaymentDoc>("Payment", paymentSchema);
+
+export const PROOF_STATUS = ["pending", "approved", "rejected"] as const;
+/** A UPI payment a student says they made. The admin checks it against the bank account, and approving it enrolls them. */
+export interface PaymentProofDoc {
+  _id: Id;
+  user: Id;
+  course: Id;
+  courseTitle: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** Whole currency units, as shown to the student. */
+  amount: number;
+  currency: string;
+  utr: string;
+  status: (typeof PROOF_STATUS)[number];
+  /** Why it was rejected. The student sees this. */
+  reason: string;
+  reviewedAt: Date | null;
+  createdAt: Date;
+}
+const paymentProofSchema = build({
+  user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
+  courseTitle: str,
+  name: str,
+  email: str,
+  phone: str,
+  amount: { type: Number, required: true },
+  currency: { type: String, required: true },
+  utr: { type: String, required: true },
+  status: { type: String, enum: PROOF_STATUS, default: "pending" },
+  reason: str,
+  reviewedAt: { type: Date, default: null },
+});
+paymentProofSchema.index({ status: 1, createdAt: -1 });
+// One payment can only be used once. A rejected number is free again, so a student can resend it.
+paymentProofSchema.index({ utr: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["pending", "approved"] } } });
+paymentProofSchema.index({ user: 1, course: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
+export const PaymentProof = model<PaymentProofDoc>("PaymentProof", paymentProofSchema);
 
 /* ---------- Settings & rate limits ---------- */
 const mixed = { type: Schema.Types.Mixed, default: undefined };
