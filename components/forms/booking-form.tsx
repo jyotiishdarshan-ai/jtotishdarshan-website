@@ -1,21 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FocusEvent, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner";
 import { createBooking } from "@/actions/public";
 import { Button } from "@/components/ui/button";
 import { payWithRazorpay } from "@/lib/razorpay-client";
+import { cn } from "@/lib/utils";
 import { bookingSchema, CONSULT_MODES } from "@/lib/validations/forms";
-import { Honeypot, SelectField, TextareaField, TextField, type Option } from "./fields";
+import { Honeypot, SelectField, TextareaField, TextField } from "./fields";
 import { SentMessage } from "./sent-message";
+import { ServiceChoice, type ServiceOption } from "./service-choice";
 import { useActionForm } from "./use-action-form";
 
-type Props = { services: Option[]; initialService?: string; submitLabel: string; note?: string; whatsapp?: string; whatsappLabel?: string };
+/** `cards` shows the services with their fee, in a card of its own. Without it the form fits inside a card on the page. */
+type Props = { cards?: boolean; services: ServiceOption[]; initialService?: string; submitLabel: string; note?: string; whatsapp?: string; whatsappLabel?: string };
 
 const TIMES = ["Morning (10 am to 1 pm)", "Afternoon (1 pm to 4 pm)", "Evening (4 pm to 7 pm)"];
 
-export function BookingForm({ services, initialService = "", submitLabel, note, whatsapp, whatsappLabel }: Props) {
+/** The calendar opens without days that make no sense. Set on focus, because the server's "today" can differ. */
+const limitTo = (side: "min" | "max") => (e: FocusEvent<HTMLInputElement>) => {
+  const now = new Date();
+  e.currentTarget[side] = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+};
+
+function Legend({ step, children }: { step: number; children: ReactNode }) {
+  return (
+    <legend className="mb-4 flex items-center gap-3 font-heading text-2xl font-semibold">
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-primary font-sans text-sm text-primary-foreground dark:bg-gold dark:text-gold-foreground">{step}</span>
+      {children}
+    </legend>
+  );
+}
+
+export function BookingForm({ cards = false, services, initialService = "", submitLabel, note, whatsapp, whatsappLabel }: Props) {
   const [sent, setSent] = useState<"request" | "paid" | null>(null);
   const { form, submit, busy } = useActionForm({
     schema: bookingSchema,
@@ -39,30 +57,30 @@ export function BookingForm({ services, initialService = "", submitLabel, note, 
     );
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate className="relative grid gap-8">
+      <form onSubmit={submit} noValidate className={cn("relative grid gap-9", cards && "rounded-xl border bg-card p-5 sm:p-8")}>
         <fieldset className="grid gap-5 sm:grid-cols-2">
-          <legend className="mb-4 font-heading text-2xl font-semibold">Your consultation</legend>
-          <SelectField name="service" label="Service" required options={services} emptyValue="" className="sm:col-span-2" />
-          <SelectField name="mode" label="How would you like to meet?" options={CONSULT_MODES} hint="Google Meet or Zoom is preferred." />
+          <Legend step={1}>Your consultation</Legend>
+          <div className="sm:col-span-2">{cards ? <ServiceChoice name="service" services={services} /> : <SelectField name="service" label="Service" required options={services} emptyValue="" />}</div>
+          <TextField name="preferredDate" label="Preferred date" required type="date" onFocus={limitTo("min")} />
           <SelectField name="preferredTime" label="Time of day" options={TIMES} emptyLabel="Any time" emptyValue="" />
-          <TextField name="preferredDate" label="Preferred date" required type="date" hint="Usually scheduled within 48 hours. We will confirm the exact time." />
+          <SelectField name="mode" label="How would you like to meet?" options={CONSULT_MODES} hint="Google Meet or Zoom is preferred." className="sm:col-span-2" />
         </fieldset>
-        <fieldset className="grid gap-5 sm:grid-cols-2">
-          <legend className="mb-4 font-heading text-2xl font-semibold">Your details</legend>
+        <fieldset className="grid gap-5 border-t pt-1 sm:grid-cols-2">
+          <Legend step={2}>Your details</Legend>
           <TextField name="name" label="Your name" required autoComplete="name" />
-          <TextField name="phone" label="Phone or WhatsApp" required type="tel" autoComplete="tel" />
+          <TextField name="phone" label="Phone or WhatsApp" required type="tel" autoComplete="tel" hint="We confirm the time on this number." />
           <TextField name="email" label="Email (optional)" type="email" autoComplete="email" className="sm:col-span-2" />
         </fieldset>
-        <fieldset className="grid gap-5 sm:grid-cols-3">
-          <legend className="mb-1 font-heading text-2xl font-semibold">Birth details</legend>
-          <p className="text-muted-foreground sm:col-span-3">Optional now. We need these before a chart reading.</p>
-          <TextField name="birthDate" label="Date of birth" type="date" />
+        <fieldset className="grid gap-5 border-t pt-1 sm:grid-cols-3">
+          <Legend step={3}>Birth details</Legend>
+          <p className="-mt-2 text-muted-foreground sm:col-span-3">Optional now. We need these before a chart reading.</p>
+          <TextField name="birthDate" label="Date of birth" type="date" onFocus={limitTo("max")} />
           <TextField name="birthTime" label="Time of birth" type="time" />
           <TextField name="birthPlace" label="Place of birth" placeholder="City, state" />
           <TextareaField name="message" label="What would you like to ask? (optional)" rows={4} className="sm:col-span-3" />
         </fieldset>
         <Honeypot />
-        <Button type="submit" variant="cta" size="lg" disabled={busy} className="sm:w-fit">{busy ? "Sending…" : submitLabel}</Button>
+        <Button type="submit" variant="cta" size="lg" disabled={busy} className="sm:w-fit sm:min-w-56">{busy ? "Sending…" : submitLabel}</Button>
       </form>
     </FormProvider>
   );

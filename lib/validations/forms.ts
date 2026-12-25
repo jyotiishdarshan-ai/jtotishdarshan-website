@@ -27,7 +27,9 @@ export const bookingSchema = z.object({
   phone: phoneSchema,
   email: optionalEmail,
   mode: z.enum(CONSULT_MODES),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
+  // "Today" starts and ends at different times around the world, so the last place on Earth to finish it counts.
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date")
+    .refine((v) => v >= new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10), "Choose today or a later date"),
   preferredTime: z.string().max(40),
   birthDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Enter a valid date"),
   birthTime: z.string().max(20),

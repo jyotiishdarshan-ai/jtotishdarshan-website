@@ -9,6 +9,7 @@ import { WhatsAppIcon } from "@/components/shared/brand-icons";
 import { FaqList, faqJsonLd } from "@/components/shared/faq-list";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MediaImage } from "@/components/shared/media-image";
+import { ScrollToHash } from "@/components/shared/scroll-to-hash";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ async function ServiceDetail({ slug }: { slug: string }) {
   const hasDescription = !isEmptyHtml(service.description);
   return (
     <>
+      <ScrollToHash />
       <div className="bg-deep text-deep-foreground">
         <div className="wrap grid gap-14 py-8 md:py-12 lg:min-h-72 lg:grid-cols-[1.5fr_1fr]">
           <div>
