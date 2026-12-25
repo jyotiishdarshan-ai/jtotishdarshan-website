@@ -27,7 +27,9 @@ export const bookingSchema = z.object({
   phone: phoneSchema,
   email: optionalEmail,
   mode: z.enum(CONSULT_MODES),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
+  // "Today" starts and ends at different times around the world, so the last place on Earth to finish it counts.
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date")
+    .refine((v) => v >= new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10), "Choose today or a later date"),
   preferredTime: z.string().max(40),
   birthDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Enter a valid date"),
   birthTime: z.string().max(20),
@@ -54,6 +56,12 @@ export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter
 
 export const studentSchema = z.object({ name, email, phone: phoneSchema, password });
 export const resetPasswordSchema = z.object({ password });
+
+/** 12 digits for UPI. Some apps and banks show a longer ID with letters. */
+export const utrSchema = z.object({
+  utr: z.string().max(60).transform((v) => v.replace(/[\s-]/g, "").toUpperCase()).pipe(z.string().regex(/^(?=.*\d{6})[A-Z0-9]{10,35}$/, "Enter the UTR or transaction ID exactly as your payment app shows it")),
+});
+export const rejectSchema = z.object({ reason: z.string().trim().min(5, "Tell the student what was wrong").max(300) });
 
 export const reviewSchema = z.object({
   course: objectIdSchema,

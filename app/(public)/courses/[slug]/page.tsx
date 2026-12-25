@@ -19,9 +19,6 @@ import { absolute, ogImageUrl, pageMetadata } from "@/lib/seo";
 
 type Props = PageProps<"/courses/[slug]">;
 
-/** The dark theme's primary is a pale tint, so the main action uses gold there, like the header. */
-const enrollButton = "dark:bg-gold dark:text-gold-foreground dark:hover:bg-gold/90";
-
 export async function generateStaticParams() {
   const courses = await getCourses();
   return courses.length ? courses.map(({ slug }) => ({ slug })) : [{ slug: "__none" }];
@@ -163,7 +160,7 @@ async function CourseDetail({ slug }: { slug: string }) {
               <Price course={course} className="font-heading text-4xl" />
               {saving > 0 && <span className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-gold-foreground">{saving}% off</span>}
             </div>
-            <Button asChild size="lg" className={`mt-5 w-full ${enrollButton}`}><Link href={enrollHref}>{labels.enroll}</Link></Button>
+            <Button asChild variant="cta" size="lg" className="mt-5 w-full"><Link href={enrollHref}>{labels.enroll}</Link></Button>
             <div className="mt-1 text-center text-sm">{askLink}</div>
             <dl className="mt-3 divide-y border-t">
               {facts.map(({ icon: Icon, label, value }) => (
@@ -182,7 +179,7 @@ async function CourseDetail({ slug }: { slug: string }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background py-3 pr-22 pl-4 lg:hidden">
         <div className="flex items-center justify-between gap-4">
           <Price course={course} className="text-xl" />
-          <Button asChild size="lg" className={enrollButton}><Link href={enrollHref}>{labels.enroll}</Link></Button>
+          <Button asChild variant="cta" size="lg"><Link href={enrollHref}>{labels.enroll}</Link></Button>
         </div>
       </div>
       <JsonLd

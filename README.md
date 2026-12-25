@@ -53,6 +53,14 @@ No upload preset is needed. Each upload is signed by the server and can only go 
 
 By default, Enroll Now asks the visitor to send their details or message on WhatsApp. You then enroll them under **Students**.
 
+To take payment by QR code or UPI, with no gateway fees:
+
+1. In the admin panel, open **Settings, Payments** and choose **Pay by QR code or UPI**. Upload your QR code, add your UPI ID, or both.
+2. A logged-in student pays, then sends the UTR (transaction ID) from the enroll page.
+3. Open **Payments** in the admin menu and look for that UTR and amount in your bank account. Approve opens the course. Reject shows the student your reason and lets them send it again.
+
+A UTR can only be used once. Courses priced in another currency than INR keep the WhatsApp page. The student gets an email about the decision when SMTP is set up.
+
 To take payment online with Razorpay:
 
 1. Add the three `RAZORPAY_` variables. Use test keys first.

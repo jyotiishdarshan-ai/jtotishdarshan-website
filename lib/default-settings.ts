@@ -91,7 +91,7 @@ export const defaultSettings: SiteSettings = {
     keywords: ["Jyotiishdarshan", "Vedic astrology", "Jyotish", "Kundli", "astrology consultation", "astrology mentorship"],
     ogImage: null,
   },
-  payments: { mode: "whatsapp", note: "Send us a message and we will share payment details and confirm your place." },
+  payments: { mode: "whatsapp", note: "Send us a message and we will share payment details and confirm your place.", upiQr: null, upiId: "", upiName: "" },
   about: {
     name: "Pruthviraj Gadhvi",
     title: "Vedic astrologer and teacher",

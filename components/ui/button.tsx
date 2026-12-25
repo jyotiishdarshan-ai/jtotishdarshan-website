@@ -9,6 +9,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // The main action on public pages. The dark theme's primary is a pale tint, so it turns gold there.
+        cta: "bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-gold dark:text-gold-foreground dark:hover:bg-gold/90",
         gold: "bg-gold text-gold-foreground hover:bg-gold/90",
         onDeep: "border-deep-foreground/35 text-deep-foreground hover:bg-deep-foreground/10",
         outline:

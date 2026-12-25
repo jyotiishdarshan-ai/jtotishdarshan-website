@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, Clock } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/forms/booking-form";
@@ -8,6 +9,7 @@ import { WhatsAppIcon } from "@/components/shared/brand-icons";
 import { FaqList, faqJsonLd } from "@/components/shared/faq-list";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MediaImage } from "@/components/shared/media-image";
+import { ScrollToHash } from "@/components/shared/scroll-to-hash";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
@@ -43,42 +45,68 @@ async function ServiceDetail({ slug }: { slug: string }) {
   const enquire = service.price === null;
   const actionLabel = enquire ? "Connect for more information" : settings.labels.book;
   const whatsapp = whatsappLink(settings.contact.whatsappNumber, `Namaste, I would like to ${enquire ? "know more about" : "book"}: ${service.title}.`);
+  const fee = service.price === null ? "Fee on request" : service.price === 0 ? "Free" : formatPrice(service.price, service.currency);
+  const hasDescription = !isEmptyHtml(service.description);
   return (
     <>
-      <div className="wrap grid gap-10 pt-12 pb-16 md:pt-18 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
-        <div>
-          <ServiceIcon name={service.icon} className="size-11 text-primary" />
-          <h1 className="mt-4 text-4xl md:text-5xl">{service.title}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{service.shortDescription}</p>
-          {(service.price !== null || service.duration) && <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 border-y py-5">
-            {service.price !== null && <div><dt className="text-sm text-muted-foreground">Fee</dt><dd className="font-heading text-2xl font-semibold">{service.price === 0 ? "Free" : formatPrice(service.price, service.currency)}</dd></div>}
-            {service.duration && <div><dt className="text-sm text-muted-foreground">Length</dt><dd className="font-heading text-2xl font-semibold">{service.duration}</dd></div>}
-          </dl>}
-          <Button asChild size="lg" className="mt-6 lg:hidden"><a href="#book">{actionLabel}</a></Button>
-          {service.image && <MediaImage media={service.image} alt={service.image.alt || service.title} eager sizes="(min-width: 1024px) 680px, 100vw" className="mt-8 w-full rounded-xl" />}
-          {!isEmptyHtml(service.description) && <div className="rich-text mt-8 max-w-prose" dangerouslySetInnerHTML={{ __html: service.description }} />}
+      <ScrollToHash />
+      <div className="bg-deep text-deep-foreground">
+        <div className="wrap grid gap-14 py-8 md:py-12 lg:min-h-72 lg:grid-cols-[1.5fr_1fr]">
+          <div>
+            <nav aria-label="Breadcrumb" className="mb-5 text-sm">
+              <ol className="flex flex-wrap items-center gap-1.5 text-deep-foreground/75">
+                <li><Link href="/services" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-deep-foreground hover:underline">Services</Link></li>
+                <li className="flex min-w-0 items-center gap-1.5"><ChevronRight className="size-4 shrink-0" aria-hidden="true" /><span aria-current="page" className="line-clamp-1">{service.title}</span></li>
+              </ol>
+            </nav>
+            <h1 className="text-4xl leading-[1.08] md:text-5xl">{service.title}</h1>
+            <p className="mt-4 max-w-2xl text-lg text-deep-foreground/85">{service.shortDescription}</p>
+            {/* On wide screens the card on the right shows these. */}
+            <div className="lg:hidden">
+              <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <span className="font-heading text-3xl font-semibold">{fee}</span>
+                {service.duration && <span className="flex items-center gap-2 font-medium"><Clock className="size-4.5 text-deep-gold" aria-hidden="true" />{service.duration}</span>}
+              </p>
+              <Button asChild variant="cta" size="lg" className="mt-5 max-sm:w-full"><a href="#book">{actionLabel}</a></Button>
+            </div>
+          </div>
         </div>
-        {service.benefits.length > 0 && (
-          <aside className="h-fit rounded-xl bg-secondary p-6 lg:sticky lg:top-24">
-            <h2 className="text-2xl">What you get</h2>
-            <ul className="mt-4 grid gap-3">
-              {service.benefits.map((b) => <li key={b} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-gold-text" aria-hidden="true" />{b}</li>)}
-            </ul>
-            <Button asChild size="lg" className="mt-6 hidden w-full lg:inline-flex"><a href="#book">{actionLabel}</a></Button>
-          </aside>
-        )}
+      </div>
+      <div className="wrap grid gap-12 py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-14 lg:py-16">
+        <div className="grid min-w-0 content-start gap-12">
+          {service.image && <MediaImage media={service.image} alt={service.image.alt || service.title} eager sizes="(min-width: 1024px) 680px, 100vw" className="w-full rounded-xl" />}
+          {service.benefits.length > 0 && (
+            <section>
+              <h2 className="text-3xl">What you get</h2>
+              <ul className="mt-5 grid gap-x-8 gap-y-3 rounded-xl border bg-card p-5 sm:grid-cols-2 sm:p-6">
+                {service.benefits.map((b) => <li key={b} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-gold-text" aria-hidden="true" />{b}</li>)}
+              </ul>
+            </section>
+          )}
+          {hasDescription && <section><h2 className="mb-5 text-3xl">About this service</h2><div className="rich-text max-w-prose" dangerouslySetInnerHTML={{ __html: service.description }} /></section>}
+        </div>
+        <aside aria-label="Fee and booking" className="hidden h-fit rounded-xl border bg-card p-6 shadow-lg lg:sticky lg:top-24 lg:-mt-56 lg:block">
+          <span className="grid size-12 place-items-center rounded-full border border-gold/60"><ServiceIcon name={service.icon} className="size-6 text-gold-text" /></span>
+          <p className="mt-5 font-heading text-4xl font-semibold">{fee}</p>
+          {service.duration && <p className="mt-2 flex items-center gap-2 text-muted-foreground"><Clock className="size-4 text-gold-text" aria-hidden="true" />{service.duration}</p>}
+          <Button asChild variant="cta" size="lg" className="mt-6 w-full"><a href="#book">{actionLabel}</a></Button>
+          {whatsapp && !enquire && <Button asChild variant="outline" size="lg" className="mt-3 w-full"><a href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="size-5" /> {settings.labels.whatsapp}</a></Button>}
+        </aside>
       </div>
       <section id="book" className="section scroll-mt-16 border-t bg-secondary/40">
-        <div className="wrap max-w-3xl!">
-          <h2 className="mb-8 text-3xl md:text-4xl">{enquire ? actionLabel : settings.pages.booking.title}</h2>
+        <div className="wrap max-w-4xl!">
+          <h2 className="text-3xl md:text-4xl">{enquire ? actionLabel : settings.pages.booking.title}</h2>
+          <p className="mt-2 mb-8 text-muted-foreground">{enquire ? "Leave your number and we will get back to you with the details." : "Choose a day that suits you. We will confirm the exact time with you."}</p>
+          <div className="rounded-xl border bg-card p-5 sm:p-8">
           {enquire ? (
             <>
-              {whatsapp && <Button asChild size="lg" className="mb-8"><a href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> {settings.labels.whatsapp}</a></Button>}
+              {whatsapp && <Button asChild variant="outline" size="lg" className="mb-8 max-sm:w-full"><a href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="size-5" /> {settings.labels.whatsapp}</a></Button>}
               <EnquiryForm source="service" reference={service.title} subject={service.title} whatsapp={whatsapp} whatsappLabel={settings.labels.whatsapp} />
             </>
           ) : (
             <BookingForm services={services.filter((s) => s.price !== null).map((s) => ({ value: s._id, label: s.title }))} initialService={service._id} submitLabel={online ? "Continue to payment" : settings.labels.book} note={online ? undefined : settings.payments.note} whatsapp={whatsapp} whatsappLabel={settings.labels.whatsapp} />
           )}
+          </div>
         </div>
       </section>
       {service.faqs.length > 0 && (
