@@ -20,16 +20,21 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return { id: String(user._id), name: user.name, email: user.email, phone: user.phone, role: user.role };
 });
 
-/** For pages: sends visitors to the login page. */
-export async function requireUser(next = "/learn") {
+/** Student features ignore admin logins. */
+export async function getCurrentStudent() {
   const user = await getCurrentUser();
+  return user?.role === "student" ? user : null;
+}
+
+/** For student pages: sends visitors to the login page. */
+export async function requireUser(next = "/learn") {
+  const user = await getCurrentStudent();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   return user;
 }
 export async function requireAdminPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/jyotish-admin");
-  if (user.role !== "admin") redirect("/learn");
+  if (user?.role !== "admin") redirect("/");
   return user;
 }
 

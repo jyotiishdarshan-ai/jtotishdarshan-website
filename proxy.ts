@@ -9,20 +9,26 @@ const { auth } = NextAuth(authConfig);
  * checks the role again on the server through lib/session.ts.
  */
 export default auth((request) => {
-  const { pathname, search } = request.nextUrl;
-  const user = request.auth?.user;
-  const isAdminApi = pathname.startsWith("/api/admin");
-  const isAdmin = isAdminApi || pathname.startsWith("/jyotish-admin");
+  const { pathname, search, origin } = request.nextUrl;
+  const role = request.auth?.user?.role;
 
-  if (!user) {
-    if (isAdminApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-    const login = new URL("/login", request.nextUrl.origin);
+  if (pathname.startsWith("/api/admin")) {
+    if (!role) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    if (role !== "admin") return NextResponse.json({ error: "Admins only" }, { status: 403 });
+    return;
+  }
+  if (pathname.startsWith("/jyotish-admin")) {
+    // Everyone else sees an ordinary 404, so the panel never points to its login page.
+    if (role !== "admin") return NextResponse.rewrite(new URL("/page-not-found", origin));
+    return;
+  }
+
+  // Student pages
+  if (role === "admin") return NextResponse.redirect(new URL("/jyotish-admin", origin));
+  if (!role) {
+    const login = new URL("/login", origin);
     login.searchParams.set("next", pathname + search);
     return NextResponse.redirect(login);
-  }
-  if (isAdmin && user.role !== "admin") {
-    if (isAdminApi) return NextResponse.json({ error: "Admins only" }, { status: 403 });
-    return NextResponse.redirect(new URL("/learn", request.nextUrl.origin));
   }
 });
 

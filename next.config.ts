@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  serverExternalPackages: ["mongoose", "cloudinary"],
+  serverExternalPackages: ["mongoose", "cloudinary", "nodemailer"],
   // next-cloudinary reads this name in the browser. The cloud name is public; the key and secret are not exposed.
   env: { NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? "" },
   images: {

@@ -43,6 +43,12 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const registerSchema = z.object({ name, email, phone: phoneSchema, password, website: trap });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+export const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
+export const registerWithCodeSchema = registerSchema.extend(codeSchema.shape);
+export const forgotPasswordSchema = z.object({ email });
+export const newPasswordSchema = codeSchema.extend({ password });
+export const resetWithCodeSchema = newPasswordSchema.extend({ email });
+
 export const profileSchema = z.object({ name, phone: phoneSchema });
 export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter your current password").max(72), password });
 

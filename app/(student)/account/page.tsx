@@ -17,7 +17,7 @@ export default async function AccountPage() {
           <p className="mt-2 break-all text-muted-foreground">{user.email}</p>
         </div>
         <div className="flex gap-3">
-          <Button asChild variant="outline"><Link href={user.role === "admin" ? "/jyotish-admin" : "/learn"}>{user.role === "admin" ? "Admin" : "My courses"}</Link></Button>
+          <Button asChild variant="outline"><Link href="/learn">My courses</Link></Button>
           <form action={logout}><Button type="submit" variant="outline">Log out</Button></form>
         </div>
       </div>

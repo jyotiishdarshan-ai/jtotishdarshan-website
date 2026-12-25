@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { getCourse, getSettings } from "@/lib/data";
 import { finalPrice, whatsappLink } from "@/lib/format";
 import { onlinePaymentReady } from "@/lib/razorpay";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentStudent } from "@/lib/session";
 import { Enrollment } from "@/models";
 
 type Props = PageProps<"/courses/[slug]/enroll">;
@@ -24,7 +24,7 @@ export default function EnrollPage({ params }: Props) {
 }
 
 async function Enroll({ slug }: { slug: string }) {
-  const [course, settings, user] = await Promise.all([getCourse(slug), getSettings(), getCurrentUser()]);
+  const [course, settings, user] = await Promise.all([getCourse(slug), getSettings(), getCurrentStudent()]);
   if (!course) notFound();
   const enrolled = user ? await Enrollment.exists({ user: user.id, course: course._id, status: "active" }) : null;
   const free = finalPrice(course) === 0;

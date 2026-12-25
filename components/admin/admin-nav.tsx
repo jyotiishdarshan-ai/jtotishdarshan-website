@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  BookOpen, CalendarCheck, CircleHelp, ExternalLink, FileText, FolderTree, GraduationCap, Home, Image as ImageIcon, Images, LayoutDashboard, LogOut, Menu, MessageSquare,
+  BookOpen, CalendarCheck, CircleHelp, ExternalLink, FileText, FolderTree, GraduationCap, Home, Image as ImageIcon, Images, LayoutDashboard, LogOut, Menu, UserRound, MessageSquare,
   Newspaper, Quote, Settings, Sparkles, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { logout } from "@/actions/account";
+import { adminLogout } from "@/actions/account";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -36,7 +36,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       ))}
       <div className="border-t pt-3">
         <Link href="/" target="_blank" className="flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-muted lg:min-h-10"><ExternalLink className="size-4.5" strokeWidth={1.75} aria-hidden="true" /> View website</Link>
-        <form action={logout}><button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 hover:bg-muted lg:min-h-10"><LogOut className="size-4.5" strokeWidth={1.75} aria-hidden="true" /> Log out</button></form>
+        <Link href="/jyotish-admin/account" onClick={onNavigate} aria-current={pathname === "/jyotish-admin/account" ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:font-medium lg:min-h-10"><UserRound className="size-4.5" strokeWidth={1.75} aria-hidden="true" /> Account</Link>
+        <form action={adminLogout}><button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 hover:bg-muted lg:min-h-10"><LogOut className="size-4.5" strokeWidth={1.75} aria-hidden="true" /> Log out</button></form>
       </div>
     </nav>
   );

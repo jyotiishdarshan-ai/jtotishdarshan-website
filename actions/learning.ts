@@ -8,7 +8,7 @@ import { connectDB } from "@/lib/db";
 import { finalPrice, youtubeId } from "@/lib/format";
 import { allowRequest } from "@/lib/rate-limit";
 import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentStudent, getCurrentUser } from "@/lib/session";
 import { objectIdSchema } from "@/lib/validations/common";
 import { reviewSchema } from "@/lib/validations/forms";
 import { Course, Enrollment, Payment, Testimonial } from "@/models";
@@ -16,7 +16,7 @@ import type { ActionResult, Checkout } from "@/types";
 
 /** Free courses enroll straight away. Paid ones return a Razorpay order; payment then creates the enrollment. */
 export async function startEnrollment(courseId: string): Promise<ActionResult<{ checkout: Checkout | null }>> {
-  const user = await getCurrentUser();
+  const user = await getCurrentStudent();
   if (!user) return fail("Please log in to enroll.");
   if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
   try {

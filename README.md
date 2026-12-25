@@ -12,7 +12,7 @@ You need Node.js 20.9 or newer and a MongoDB database (a local one, or a free Mo
 2. Copy `.env.example` to `.env.local` and fill it in (see the next section).
 3. Add the admin account and sample content: `npm run seed`
 4. Start the site: `npm run dev`
-5. Open http://localhost:3000. The admin panel is at http://localhost:3000/jyotish-admin.
+5. Open http://localhost:3000. Admins log in at http://localhost:3000/jyotish-super-admin and land in the panel at `/jyotish-admin`. Students log in at `/login`.
 
 The seed script only fills what is empty. Running it again never overwrites your content.
 
@@ -24,6 +24,8 @@ The seed script only fills what is empty. Running it again never overwrites your
 | `NEXTAUTH_SECRET` | Yes | Long random text that protects logins. Create one with `npx auth secret` |
 | `NEXTAUTH_URL` | Yes | Public address of the site, without a slash at the end |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For uploads | From the Cloudinary dashboard, under API Keys |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Yes, when live | Sends the sign-up and forgot-password codes. For Gmail use `smtp.gmail.com`, `465`, your address and an [App Password](https://myaccount.google.com/apppasswords). Without them, `npm run dev` prints the codes in the terminal, and the live site cannot send codes |
+| `MAIL_FROM` | No | Sender address, if different from `SMTP_USER` |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | For seeding | The first admin account. Used only by `npm run seed` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | For online payment | Leave empty to take payment through WhatsApp |
 
@@ -83,6 +85,7 @@ Students are enrolled when the payment signature is verified. The webhook covers
 | --- | --- |
 | `app/(public)` | Public pages |
 | `app/(auth)`, `app/(student)` | Login, lessons, account |
+| `app/jyotish-super-admin` | Admin login |
 | `app/jyotish-admin` | Admin panel |
 | `app/api` | Login, Razorpay webhook, CSV export |
 | `actions` | Server actions, the only code that changes data |
@@ -93,4 +96,4 @@ Students are enrolled when the payment signature is verified. The webhook covers
 
 How editing works: public pages are cached. Every admin action checks the role, validates with Zod, saves, then calls `refreshSite()` in `lib/refresh.ts`, so the change shows on the next page load. Content changed directly in the database can take up to an hour to appear.
 
-Security: `proxy.ts` turns visitors away from `/jyotish-admin`, and each admin page and action checks the role again against the database. Login, registration and public forms are rate limited. Rich text is cleaned on the server before it is stored.
+Security: student and admin logins are separate, and each accepts only its own accounts. `proxy.ts` shows a 404 for `/jyotish-admin` to anyone not logged in as an admin, and each admin page and action checks the role again against the database. Sign-up and password resets need a 6-digit email code that works once, for 10 minutes and 5 tries. Login, registration, codes and public forms are rate limited. Rich text is cleaned on the server before it is stored.

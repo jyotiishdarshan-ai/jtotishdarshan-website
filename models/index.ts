@@ -295,6 +295,17 @@ const siteSettingsSchema = new Schema(
 );
 export const SiteSettingsModel = model<Record<string, unknown>>("SiteSettings", siteSettingsSchema);
 
+/** One pending email code per address and purpose. Only a keyed hash of the code is stored. */
+const emailCodeSchema = new Schema({
+  purpose: { type: String, enum: ["signup", "reset"], required: true },
+  email: { type: String, required: true },
+  codeHash: { type: String, required: true },
+  tries: { type: Number, default: 0 },
+  expiresAt: { type: Date, required: true, expires: 0 },
+});
+emailCodeSchema.index({ email: 1, purpose: 1 }, { unique: true });
+export const EmailCode = model<{ purpose: "signup" | "reset"; email: string; codeHash: string; tries: number; expiresAt: Date }>("EmailCode", emailCodeSchema);
+
 const rateLimitSchema = new Schema({
   key: { type: String, required: true, unique: true },
   count: { type: Number, default: 0 },

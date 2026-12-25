@@ -9,14 +9,17 @@ export function ipFrom(h: Headers) {
   return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 }
 
+const windowOf = (seconds: number) => Math.floor(Date.now() / 1000 / seconds);
+const keyOf = (name: string, id: string, window: number) => createHash("sha256").update(`${name}:${id}:${window}`).digest("hex");
+
 /**
  * Fixed-window limiter kept in MongoDB, so it also holds across serverless instances.
  * Returns false once `limit` is passed within `windowSeconds`. Keys are hashed: no raw IPs are stored.
  */
 export async function allowRequest(name: string, id: string, limit: number, windowSeconds: number) {
   await connectDB();
-  const window = Math.floor(Date.now() / 1000 / windowSeconds);
-  const key = createHash("sha256").update(`${name}:${id}:${window}`).digest("hex");
+  const window = windowOf(windowSeconds);
+  const key = keyOf(name, id, window);
   const update = () =>
     RateLimit.findOneAndUpdate(
       { key },
@@ -28,6 +31,12 @@ export async function allowRequest(name: string, id: string, limit: number, wind
     throw e;
   });
   return (entry?.count ?? 1) <= limit;
+}
+
+/** Starts the current window again, for example once someone has proved who they are. */
+export async function clearRequests(name: string, id: string, windowSeconds: number) {
+  await connectDB();
+  await RateLimit.deleteOne({ key: keyOf(name, id, windowOf(windowSeconds)) });
 }
 
 export async function allowForm(name: string, limit = 5, windowSeconds = 600) {
