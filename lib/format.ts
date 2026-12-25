@@ -35,6 +35,8 @@ export function slugify(text: string) {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const finalPrice = (c: { price: number; discountPrice: number | null }) => c.discountPrice ?? c.price;
+/** Whole percent off the full price, or 0. */
+export const percentOff = (c: { price: number; discountPrice: number | null }) => (c.price > 0 ? Math.round((1 - finalPrice(c) / c.price) * 100) : 0);
 
 export function whatsappLink(number: string, message = "") {
   const digits = number.replace(/\D/g, "");

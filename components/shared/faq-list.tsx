@@ -7,7 +7,7 @@ export function FaqList({ items }: { items: Item[] }) {
     <Accordion type="single" collapsible className="border-y">
       {items.map((f, i) => (
         <AccordionItem key={i} value={String(i)}>
-          <AccordionTrigger>{f.question}</AccordionTrigger>
+          <AccordionTrigger className="gap-4 font-sans tracking-normal">{f.question}</AccordionTrigger>
           <AccordionContent className="max-w-prose text-base whitespace-pre-line text-muted-foreground">{f.answer}</AccordionContent>
         </AccordionItem>
       ))}
