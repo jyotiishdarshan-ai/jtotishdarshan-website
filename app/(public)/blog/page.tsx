@@ -18,7 +18,7 @@ export default async function BlogPage() {
       <PageHeader page="blog" />
       <div className="wrap pb-20">
         {posts.length ? (
-          <Suspense fallback={<PostGrid posts={posts.slice(0, 9)} />}>
+          <Suspense fallback={<PostGrid posts={posts.slice(0, 10)} lead />}>
             <PostBrowser posts={posts} categories={categories.map(({ slug, name }) => ({ slug, name }))} />
           </Suspense>
         ) : (
