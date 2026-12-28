@@ -121,6 +121,12 @@
   }
 }
 
+/* The student's name gliding over a lesson video. The two directions take different times, so the path keeps changing. */
+.watermark-x { animation: watermark-x 17s linear infinite alternate; }
+.watermark-y { animation: watermark-y 11s linear infinite alternate; top: 12%; }
+@keyframes watermark-x { from { left: 0; transform: translateX(0); } to { left: 100%; transform: translateX(-100%); } }
+@keyframes watermark-y { from { top: 4%; } to { top: 80%; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

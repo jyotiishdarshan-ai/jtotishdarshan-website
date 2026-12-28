@@ -5,6 +5,8 @@ import type { Course as CourseT } from "@/types";
 
 export type MyCourse = {
   _id: string; title: string; slug: string; thumbnail: CourseT["thumbnail"]; total: number; done: number; percent: number;
+  /** Where to carry on: the first unfinished lesson after the last one marked. Null when nothing is left. */
+  next: { key: string; title: string } | null;
 };
 
 /** Progress counts only lessons that still exist, in case the admin removed some. */
@@ -14,13 +16,23 @@ function progress(course: Pick<CourseT, "modules">, completed: string[]) {
   return { total: keys.length, done, percent: keys.length ? Math.round((done / keys.length) * 100) : 0 };
 }
 
+function nextLesson(course: Pick<CourseT, "modules">, completed: string[], last: string) {
+  const lessons = course.modules.flatMap((m) => m.lessons);
+  const from = lessons.findIndex((l) => l.key === last) + 1;
+  const lesson = [...lessons.slice(from), ...lessons.slice(0, from)].find((l) => !completed.includes(l.key));
+  return lesson ? { key: lesson.key, title: lesson.title } : null;
+}
+
 export async function getMyCourses(userId: string): Promise<MyCourse[]> {
   await connectDB();
   const rows = await Enrollment.find({ user: userId, status: "active" }).sort({ updatedAt: -1 })
-    .populate({ path: "course", select: "title slug thumbnail modules.lessons.key", model: Course }).lean();
-  return plain<{ completedLessons: string[]; course: CourseT | null }[]>(rows)
-    .filter((r): r is { completedLessons: string[]; course: CourseT } => r.course !== null)
-    .map(({ course, completedLessons }) => ({ _id: course._id, title: course.title, slug: course.slug, thumbnail: course.thumbnail, ...progress(course, completedLessons) }));
+    .populate({ path: "course", select: "title slug thumbnail modules.lessons.key modules.lessons.title", model: Course }).lean();
+  return plain<{ completedLessons: string[]; lastLesson: string; course: CourseT | null }[]>(rows)
+    .filter((r): r is { completedLessons: string[]; lastLesson: string; course: CourseT } => r.course !== null)
+    .map(({ course, completedLessons, lastLesson }) => ({
+      _id: course._id, title: course.title, slug: course.slug, thumbnail: course.thumbnail,
+      ...progress(course, completedLessons), next: nextLesson(course, completedLessons, lastLesson),
+    }));
 }
 
 /** Payments the admin has not verified yet. */

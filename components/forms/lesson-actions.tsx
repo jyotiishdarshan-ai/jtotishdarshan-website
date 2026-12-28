@@ -19,8 +19,8 @@ export function LessonActions({ courseId, lessonKey, done, nextHref }: { courseI
       router.refresh();
     });
   return done ? (
-    <Button variant="ghost" disabled={busy} onClick={() => mark(false)}><Undo2 /> Mark as not done</Button>
+    <Button variant="ghost" className="max-sm:w-full" disabled={busy} onClick={() => mark(false)}><Undo2 /> Mark as not done</Button>
   ) : (
-    <Button disabled={busy} onClick={() => mark(true)}><Check /> {nextHref ? "Done, next lesson" : "Mark as done"}</Button>
+    <Button variant="cta" size="lg" className="max-sm:w-full" disabled={busy} onClick={() => mark(true)}><Check /> {nextHref ? "Done, next lesson" : "Mark as done"}</Button>
   );
 }
