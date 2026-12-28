@@ -63,7 +63,6 @@ const clock = (s: number) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 };
 const RATES = [1, 1.25, 1.5, 2, 0.75];
-const SPOTS = ["top-[12%] left-[8%]", "top-[20%] right-[10%]", "bottom-[28%] left-[14%]", "bottom-[24%] right-[8%]", "top-[45%] left-[38%]"];
 
 /**
  * A YouTube lesson video without YouTube's own controls, logo, title, share or "watch on YouTube"
@@ -85,7 +84,6 @@ export function ProtectedVideo({ courseSlug, lessonKey, title, watermark }: { co
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [full, setFull] = useState(false);
-  const [spot, setSpot] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,17 +135,12 @@ export function ProtectedVideo({ courseSlug, lessonKey, title, watermark }: { co
     };
   }, [courseSlug, lessonKey, title]);
 
-  // Move the clock while playing, and the watermark every few seconds.
+  // Move the clock while playing.
   useEffect(() => {
     if (!playing) return;
     const tick = setInterval(() => setTime(player.current?.getCurrentTime() ?? 0), 250);
     return () => clearInterval(tick);
   }, [playing]);
-  useEffect(() => {
-    if (!watermark) return;
-    const move = setInterval(() => setSpot((s) => (s + 1 + Math.floor(Math.random() * (SPOTS.length - 1))) % SPOTS.length), 4000);
-    return () => clearInterval(move);
-  }, [watermark]);
 
   // Stop the video when the page guard sees developer tools.
   useEffect(() => {
@@ -222,21 +215,11 @@ export function ProtectedVideo({ courseSlug, lessonKey, title, watermark }: { co
       {/* Everything inside the frame is unreachable: this layer takes every click and right-click. */}
       <div className="absolute inset-0 z-10" onClick={toggle} onDoubleClick={toggleFull} />
 
+      {/* The student's name keeps gliding around the picture, so a recording can be traced. */}
       {watermark && (
-        <>
-          {/* A faint diagonal pattern across the whole video, so a recording cannot crop the name out. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-            <div className="absolute -inset-1/2 grid -rotate-[24deg] grid-cols-3 content-center gap-x-10 gap-y-16">
-              {Array.from({ length: 24 }, (_, i) => (
-                <span key={i} className="text-center font-mono text-[10px] whitespace-nowrap text-white/25 [text-shadow:0_0_3px_rgb(0_0_0/0.45)] sm:text-xs">{watermark}</span>
-              ))}
-            </div>
-          </div>
-          {/* A clearer label that jumps to a new spot every few seconds. */}
-          <span aria-hidden="true" className={cn("pointer-events-none absolute z-20 rounded bg-black/30 px-2 py-0.5 font-mono text-xs font-medium text-white/60 transition-all duration-1000 sm:text-sm", SPOTS[spot])}>
-            {watermark}
-          </span>
-        </>
+        <div aria-hidden="true" className="watermark-y pointer-events-none absolute inset-x-0 z-20">
+          <span className="watermark-x absolute rounded bg-black/30 px-2 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-white/60 sm:text-sm">{watermark}</span>
+        </div>
       )}
 
       {(cover || !ready) && (
