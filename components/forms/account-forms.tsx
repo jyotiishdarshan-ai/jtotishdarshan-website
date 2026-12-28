@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { changePassword, updateProfile } from "@/actions/account";
 import { Button } from "@/components/ui/button";
 import { changePasswordSchema, profileSchema } from "@/lib/validations/forms";
-import { TextField } from "./fields";
+import { PasswordField, TextField } from "./fields";
 import { useActionForm } from "./use-action-form";
 
 export function ProfileForm({ name, phone }: { name: string; phone: string }) {
@@ -15,7 +15,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
       <form onSubmit={submit} noValidate className="grid gap-5">
         <TextField name="name" label="Name" autoComplete="name" required />
         <TextField name="phone" label="Phone or WhatsApp" type="tel" autoComplete="tel" required />
-        <Button type="submit" disabled={busy} className="w-fit">{busy ? "Saving…" : "Save profile"}</Button>
+        <Button type="submit" variant="cta" disabled={busy} className="w-full sm:w-fit">{busy ? "Saving…" : "Save profile"}</Button>
       </form>
     </FormProvider>
   );
@@ -31,9 +31,9 @@ export function PasswordForm() {
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate className="grid gap-5">
-        <TextField name="current" label="Current password" type="password" autoComplete="current-password" required />
-        <TextField name="password" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters" required />
-        <Button type="submit" disabled={busy} className="w-fit">{busy ? "Saving…" : "Change password"}</Button>
+        <PasswordField name="current" label="Current password" autoComplete="current-password" required />
+        <PasswordField name="password" label="New password" autoComplete="new-password" hint="At least 8 characters" required />
+        <Button type="submit" variant="cta" disabled={busy} className="w-full sm:w-fit">{busy ? "Saving…" : "Change password"}</Button>
       </form>
     </FormProvider>
   );

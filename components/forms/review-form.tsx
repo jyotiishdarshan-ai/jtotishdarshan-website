@@ -19,7 +19,7 @@ function RatingField() {
           <label key={n} className="grid size-11 cursor-pointer place-items-center rounded-lg has-focus-visible:ring-3 has-focus-visible:ring-ring">
             <input type="radio" name="rating" value={n} checked={field.value === n} onChange={() => field.onChange(n)} className="sr-only" />
             <span className="sr-only">{n} out of 5</span>
-            <Star className="size-6 text-gold" fill={n <= field.value ? "currentColor" : "none"} aria-hidden="true" />
+            <Star className="size-6 text-gold-text" fill={n <= field.value ? "currentColor" : "none"} aria-hidden="true" />
           </label>
         ))}
       </div>
@@ -37,14 +37,14 @@ export function ReviewForm({ courseId }: { courseId: string }) {
     onDone: (_, message) => setSent(message ?? "Thank you."),
   });
   return (
-    <section className="mt-12 rounded-xl bg-secondary p-6">
+    <section className="mt-12 rounded-xl border bg-card p-6">
       <h2 className="text-2xl">How is the course going?</h2>
       {sent ? <p role="status" className="mt-2">{sent}</p> : (
         <FormProvider {...form}>
           <form onSubmit={submit} noValidate className="mt-4 grid gap-4">
             <RatingField />
             <TextareaField name="quote" label="Your review" required rows={3} />
-            <Button type="submit" disabled={busy} className="w-fit">{busy ? "Sending…" : "Send review"}</Button>
+            <Button type="submit" variant="cta" disabled={busy} className="w-full sm:w-fit">{busy ? "Sending…" : "Send review"}</Button>
           </form>
         </FormProvider>
       )}
