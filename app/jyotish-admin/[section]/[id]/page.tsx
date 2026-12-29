@@ -25,6 +25,7 @@ export default async function EditPage({ params }: PageProps<"/jyotish-admin/[se
     const doc = plain<Record<string, unknown>>(saved);
     // Only the fields the form knows. Anything missing in an older record gets its default.
     values = Object.fromEntries(Object.entries(blank).map(([key, value]) => [key, doc[key] ?? value]));
+    if (section.kind === "course") values.modules = (values.modules as object[]).map((m) => ({ month: 1, ...m }));
   }
   const choices = await loadChoices(section.kind);
   return (

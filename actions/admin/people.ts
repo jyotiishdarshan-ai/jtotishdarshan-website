@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { adminAction, done, fail, parseInput } from "@/lib/action";
 import { connectDB } from "@/lib/db";
+import { openCourse } from "@/lib/enrollment";
+import { monthPlan, monthsLabel, type PaidMonths } from "@/lib/month-plan";
 import { mailPaymentDecision } from "@/lib/payment-mail";
 import { objectIdSchema } from "@/lib/validations/common";
 import { rejectSchema, resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
@@ -79,15 +81,36 @@ export async function setStudentActive(student: string, active: boolean) {
   });
 }
 
-export async function enrollStudent(student: string, course: string) {
+/** Null opens the whole course. A number has to fit the course's monthly plan. */
+async function validMonths(course: unknown, months: unknown): Promise<boolean> {
+  if (months === null) return true;
+  const plan = monthPlan((await Course.findById(course).select("price discountPrice monthlyPlan months monthlyPrice").lean()) ?? { price: 0, discountPrice: null });
+  return plan !== null && Number.isInteger(months) && Number(months) >= 1 && Number(months) <= plan.months;
+}
+
+export async function enrollStudent(student: string, course: string, months: PaidMonths = null) {
   return adminAction(async () => {
     if (!objectIdSchema.safeParse(student).success || !objectIdSchema.safeParse(course).success) return fail("Choose a student and a course.");
     await connectDB();
     const [userExists, courseExists] = await Promise.all([User.exists({ _id: student, role: "student" }), Course.exists({ _id: course })]);
     if (!userExists || !courseExists) return fail("Choose a student and a course.");
-    await Enrollment.updateOne({ user: student, course }, { $set: { status: "active" }, $setOnInsert: { source: "manual" } }, { upsert: true });
+    if (!(await validMonths(course, months))) return fail("Choose which months to open.");
+    await Enrollment.updateOne({ user: student, course }, { $set: { status: "active", paidMonths: months }, $setOnInsert: { source: "manual" } }, { upsert: true });
     refresh();
     return done(undefined, "Student enrolled");
+  });
+}
+
+/** For months paid in cash or on WhatsApp, or to correct a mistake. */
+export async function setOpenMonths(enrollment: string, months: PaidMonths) {
+  return adminAction(async () => {
+    await connectDB();
+    const found = await Enrollment.findOne({ _id: id(enrollment), status: "active" }).select("course").lean();
+    if (!found) return fail("This student is no longer enrolled. Refresh the page.");
+    if (!(await validMonths(found.course, months))) return fail("Choose which months to open.");
+    await Enrollment.updateOne({ _id: found._id }, { $set: { paidMonths: months } });
+    refresh();
+    return done(undefined, months === null ? "The whole course is open" : `${monthsLabel(1, months)} open`);
   });
 }
 
@@ -112,14 +135,14 @@ export async function approvePayment(proof: string) {
     const claimed = await PaymentProof.updateOne({ _id: found._id, status: "pending" }, { $set: { status: "approved", reviewedAt: new Date() } });
     if (!claimed.modifiedCount) return fail("This payment was already reviewed. Refresh the page.");
     try {
-      await Enrollment.updateOne({ user: found.user, course: found.course }, { $set: { status: "active", source: "upi" } }, { upsert: true });
+      await openCourse({ user: found.user, course: found.course, source: "upi", toMonth: found.toMonth ?? null });
     } catch (error) {
       await PaymentProof.updateOne({ _id: found._id }, { $set: { status: "pending", reviewedAt: null } });
       throw error;
     }
     after(() => mailPaymentDecision(found, `/learn/${course.slug}`));
     refresh();
-    return done(undefined, `Approved. ${found.name} can open the course now.`);
+    return done(undefined, `Approved. ${found.name} can open ${monthsLabel(found.fromMonth, found.toMonth).toLowerCase() || "the course"} now.`);
   });
 }
 

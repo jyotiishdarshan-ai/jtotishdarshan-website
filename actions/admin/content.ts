@@ -7,6 +7,7 @@ import { z } from "zod";
 import { adminAction, done, fail, parseInput } from "@/lib/action";
 import { registry, type ContentKind } from "@/lib/content-registry";
 import { connectDB, plain } from "@/lib/db";
+import { plural } from "@/lib/format";
 import { deleteOrphans } from "@/lib/media-cleanup";
 import { objectIdSchema } from "@/lib/validations/common";
 import type { CourseInput } from "@/lib/validations/content";
@@ -21,6 +22,11 @@ export async function saveContent(kind: ContentKind, id: string | null, input: u
     if (!parsed.ok) return parsed;
     const data = entry.prepare ? entry.prepare(parsed.data as never) : parsed.data;
     await connectDB();
+
+    if (id && kind === "course" && !(data as CourseInput).monthlyPlan) {
+      const paying = await Enrollment.countDocuments({ course: objectIdSchema.parse(id), status: "active", paidMonths: { $gte: 0 } });
+      if (paying) return fail(`${plural(paying, "student is", "students are")} paying month by month, so monthly payment cannot be turned off. Open the whole course for them under Students first.`);
+    }
 
     if (!id) {
       const created = await entry.model.create(data as Record<string, unknown>);

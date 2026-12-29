@@ -13,6 +13,7 @@ import { getSettings } from "@/lib/data";
 import { connectDB } from "@/lib/db";
 import { formatDate, formatPrice } from "@/lib/format";
 import { screenshotLinks } from "@/lib/payment-screenshot";
+import { monthsLabel } from "@/lib/month-plan";
 import { PAGE_SIZE, pageNumber, searchRegex } from "@/lib/paging";
 import { requireAdminPage } from "@/lib/session";
 import { typedUtr } from "@/lib/upi";
@@ -56,7 +57,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/jyotish
           {rows.map((p) => (
             <PaymentCard key={String(p._id)} payment={{
               id: String(p._id), student: String(p.user), name: p.name, email: p.email, phone: p.phone, whatsapp: whatsappTo(p.phone, p.name),
-              course: p.courseTitle, amount: formatPrice(p.amount, p.currency), utr: typedUtr(p.utr), screenshot: screenshotLinks(p.screenshot), status: p.status, reason: p.reason,
+              course: p.courseTitle, months: monthsLabel(p.fromMonth, p.toMonth) || "Full course", amount: formatPrice(p.amount, p.currency), utr: typedUtr(p.utr), screenshot: screenshotLinks(p.screenshot), status: p.status, reason: p.reason,
               when: formatDate(p.createdAt.toISOString(), true), reviewed: p.reviewedAt ? formatDate(p.reviewedAt.toISOString(), true) : "",
             }} />
           ))}

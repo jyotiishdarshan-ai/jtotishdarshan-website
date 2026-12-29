@@ -16,7 +16,7 @@ type Blanks = {
 /** Empty forms. New sortable items go to the end of the list. */
 export const blanks: { [K in ContentKind]: () => Blanks[K] } = {
   course: () => ({
-    title: "", slug: "", shortDescription: "", description: "", thumbnail: null, banner: null, price: 0, discountPrice: null, currency: "INR", level: "Beginner",
+    title: "", slug: "", shortDescription: "", description: "", thumbnail: null, banner: null, price: 0, discountPrice: null, monthlyPlan: false, months: 6, monthlyPrice: 0, currency: "INR", level: "Beginner",
     language: "Hindi", mode: "Online", duration: "", category: null, tags: [], instructor: { name: "", title: "", bio: "", photo: null }, modules: [], outcomes: [],
     requirements: [], faqs: [], status: "draft", featured: false, seo: seo(),
   }),

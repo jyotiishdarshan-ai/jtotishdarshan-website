@@ -16,6 +16,7 @@ import { DateTimeField, FaqRepeat, SeoSection, TagsField, TitleAndSlug } from ".
 import { CurriculumField } from "./curriculum-field";
 import { EditorShell, FormSection } from "./editor-shell";
 import { MediaField } from "./media-field";
+import { MonthlyPayment } from "./month-plan-fields";
 import { RichTextField } from "./rich-text-field";
 
 type FieldsProps = { choices: Option[]; isNew: boolean };
@@ -48,6 +49,7 @@ function CourseFields({ choices, isNew }: FieldsProps) {
         <SelectField name="category" label="Category" options={choices} emptyLabel="No category" />
         <TagsField />
       </FormSection>
+      <MonthlyPayment />
       <FormSection title="Curriculum"><div className={wide}><CurriculumField /></div></FormSection>
       <FormSection title="What students should know">
         <ListField name="outcomes" label="What they will learn" addLabel="Add outcome" />

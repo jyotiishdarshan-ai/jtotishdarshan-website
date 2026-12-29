@@ -1,4 +1,4 @@
-import type { BlogPostInput, CategoryInput, CourseInput, FaqInput, GalleryItemInput, Lesson, ServiceInput, TestimonialInput } from "@/lib/validations/content";
+import type { BlogPostInput, CategoryInput, CourseInput, CourseModule, FaqInput, GalleryItemInput, Lesson, ServiceInput, TestimonialInput } from "@/lib/validations/content";
 import type { Media } from "@/lib/validations/common";
 
 const art = (name: string, alt: string): Media => ({ publicId: "", url: `/images/${name}.webp`, resourceType: "image", deliveryType: "upload", format: "webp", width: 1600, height: 1000, alt });
@@ -19,7 +19,7 @@ export const categories: CategoryInput[] = [
 
 const instructor = { name: "Pruthviraj Gadhvi", title: "Vedic astrologer and teacher", bio: "Add the instructor's introduction from the course editor.", photo: art("astrologer", "Illustration of an oil lamp") };
 
-type SeedCourse = Omit<CourseInput, "category"> & { categorySlug: string };
+type SeedCourse = Omit<CourseInput, "category" | "modules" | "monthlyPlan" | "months" | "monthlyPrice"> & { categorySlug: string; modules: Omit<CourseModule, "month">[] };
 // Samples, kept as drafts until real courses are ready.
 export const courses: SeedCourse[] = [
   {

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { CourseCard as Course } from "@/types";
 import { KundliChart } from "./kundli-chart";
 import { MediaImage } from "./media-image";
-import { Price } from "./price";
+import { MonthlyPrice, Price } from "./price";
 
 type Props = { course: Course; headingLevel?: "h2" | "h3"; /** Picture beside the text, for a list of one or two courses. */ wide?: boolean };
 
@@ -44,7 +44,7 @@ export function CourseCard({ course, headingLevel: Heading = "h3", wide = false 
           ))}
         </ul>
         <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
-          <Price course={course} className="text-xl" />
+          <div className="min-w-0"><Price course={course} className="text-xl" /><MonthlyPrice course={course} /></div>
           {/* The title is the real link and covers the whole card. */}
           <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary dark:text-gold-text">
             View course <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />

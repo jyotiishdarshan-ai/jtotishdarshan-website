@@ -38,7 +38,7 @@ export async function getPageHeader(page: PageKey) {
 }
 
 const CARD_FIELDS =
-  "title slug shortDescription thumbnail price discountPrice currency level language mode duration tags featured category modules.lessons.key createdAt";
+  "title slug shortDescription thumbnail price discountPrice monthlyPlan months monthlyPrice currency level language mode duration tags featured category modules.lessons.key createdAt";
 
 type RawCard = Omit<CourseCard, "lessonCount"> & { modules: { lessons: unknown[] }[] };
 
@@ -55,7 +55,7 @@ export async function getCourses(): Promise<CourseCard[]> {
 export type PublicLesson = { key: string; title: string; durationMinutes: number; isPreview: boolean; hasVideo: boolean; hasPdf: boolean };
 export type PublicCourse = Omit<CourseT, "modules" | "category"> & {
   category: CategoryRef | null;
-  modules: { key: string; title: string; lessons: PublicLesson[] }[];
+  modules: { key: string; title: string; month: number; lessons: PublicLesson[] }[];
 };
 
 /** Lesson files and text are stripped here, so paid content never reaches a public page. */
@@ -71,6 +71,7 @@ export async function getCourse(slug: string): Promise<PublicCourse | null> {
     modules: course.modules.map((m) => ({
       key: m.key,
       title: m.title,
+      month: m.month ?? 1,
       lessons: m.lessons.map((l) => ({
         key: l.key, title: l.title, durationMinutes: l.durationMinutes, isPreview: l.isPreview,
         hasVideo: l.videoSource !== "none", hasPdf: Boolean(l.pdf),

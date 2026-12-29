@@ -21,7 +21,8 @@ export const registry: Record<ContentKind, Entry> = {
     prepare: (c: CourseInput) => ({
       ...c,
       description: cleanHtml(c.description),
-      modules: c.modules.map((mod) => ({
+      // Lessons run month by month, whatever order the chapters were dragged into.
+      modules: (c.monthlyPlan ? c.modules.toSorted((a, b) => a.month - b.month) : c.modules).map((mod) => ({
         ...mod,
         lessons: mod.lessons.map((l) => ({
           ...l,

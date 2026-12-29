@@ -16,7 +16,7 @@ import { rejectSchema } from "@/lib/validations/forms";
 import { useRun } from "./use-run";
 
 export type PaymentRow = {
-  id: string; student: string; name: string; email: string; phone: string; whatsapp: string; course: string; amount: string; utr: string;
+  id: string; student: string; name: string; email: string; phone: string; whatsapp: string; course: string; /** "Month 2", or "Full course". */ months: string; amount: string; utr: string;
   /** Signed links to the student's picture of the payment. */
   screenshot: { full: string; preview: string } | null;
   status: "pending" | "approved" | "rejected"; reason: string; when: string; reviewed: string;
@@ -87,6 +87,7 @@ export function PaymentCard({ payment: p }: { payment: PaymentRow }) {
                 {p.status === "rejected" && <Badge variant="destructive">Rejected</Badge>}
               </h2>
               <p className="text-muted-foreground">{p.course}</p>
+              <p className="text-sm font-medium">{p.months}</p>
             </div>
             <p className="font-sans text-2xl font-semibold tabular-nums">{p.amount}</p>
           </div>
