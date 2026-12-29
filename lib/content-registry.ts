@@ -4,12 +4,12 @@ import type { ZodType } from "zod";
 import type { ContentTag } from "@/lib/data";
 import { cleanHtml } from "@/lib/html";
 import {
-  blogPostSchema, categorySchema, courseSchema, faqSchema, galleryItemSchema, serviceSchema, testimonialSchema,
+  blogPostSchema, bookSchema, categorySchema, courseSchema, faqSchema, galleryItemSchema, serviceSchema, testimonialSchema,
   type BlogPostInput, type CourseInput, type ServiceInput,
 } from "@/lib/validations/content";
-import { BlogPost, Category, Course, FAQ, GalleryItem, Service, Testimonial } from "@/models";
+import { BlogPost, Book, Category, Course, FAQ, GalleryItem, Service, Testimonial } from "@/models";
 
-export type ContentKind = "course" | "service" | "post" | "category" | "testimonial" | "faq" | "gallery";
+export type ContentKind = "course" | "service" | "post" | "category" | "testimonial" | "faq" | "gallery" | "book";
 
 type Entry = { model: Model<Record<string, unknown>>; schema: ZodType<object>; tag: ContentTag; label: string; prepare?: (data: never) => object };
 const m = (model: unknown) => model as Entry["model"];
@@ -46,4 +46,5 @@ export const registry: Record<ContentKind, Entry> = {
   testimonial: { model: m(Testimonial), schema: testimonialSchema, tag: "testimonials", label: "Testimonial" },
   faq: { model: m(FAQ), schema: faqSchema, tag: "faqs", label: "Question" },
   gallery: { model: m(GalleryItem), schema: galleryItemSchema, tag: "gallery", label: "Photo" },
+  book: { model: m(Book), schema: bookSchema, tag: "books", label: "Book" },
 };

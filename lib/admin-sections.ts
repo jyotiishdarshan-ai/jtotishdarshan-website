@@ -5,8 +5,8 @@ import { connectDB, plain } from "@/lib/db";
 import { finalPrice, formatDate, formatPrice } from "@/lib/format";
 import { requireAdminPage } from "@/lib/session";
 import type { Media } from "@/lib/validations/common";
-import { BlogPost, Category, Course, Enrollment, FAQ, GalleryItem, Service, Testimonial } from "@/models";
-import type { BlogPost as Post, Category as Cat, Course as CourseT, Faq, GalleryItem as Photo, Service as ServiceT, Testimonial as Quote } from "@/types";
+import { BlogPost, Book, Category, Course, Enrollment, FAQ, GalleryItem, Service, Testimonial } from "@/models";
+import type { BlogPost as Post, Book as BookT, Category as Cat, Course as CourseT, Faq, GalleryItem as Photo, Service as ServiceT, Testimonial as Quote } from "@/types";
 
 export type Row = {
   id: string;
@@ -127,6 +127,15 @@ export const sections: Record<string, Section> = {
     kind: "faq", title: "FAQ", intro: "Questions shown on the homepage, in this order.", addLabel: "Add question", empty: "Add a question people often ask.", sortable: true,
     rows: async () =>
       plain<Faq[]>(await FAQ.find().sort(byOrder).lean()).map((f) => ({ id: f._id, title: f.question, detail: f.answer, toggles: [{ field: "visible", label: "Visible", value: f.visible }] })),
+  },
+  books: {
+    kind: "book", title: "Books", intro: "Books shown on the homepage. Drag to change the order.", addLabel: "Add book", empty: "Add your first book to show it on the homepage.", sortable: true,
+    rows: async () =>
+      plain<BookT[]>(await Book.find().sort(byOrder).lean()).map((b) => ({
+        id: b._id, title: b.title, image: b.cover,
+        detail: [b.author, b.price === null ? "No price shown" : formatPrice(b.price, b.currency), b.buyUrl ? "" : "Ordered on WhatsApp"].filter(Boolean).join(", "),
+        toggles: [{ field: "visible", label: "Visible", value: b.visible }],
+      })),
   },
   gallery: {
     kind: "gallery", title: "Gallery", intro: "Photos from classes, workshops and ceremonies.", addLabel: "Add photo", empty: "Add your first photo.", sortable: true,

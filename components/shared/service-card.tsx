@@ -9,7 +9,7 @@ import { ServiceIcon } from "./service-icon";
 /** Enough to compare services side by side. The service page has the full list. */
 const MAX_BENEFITS = 4;
 
-export function ServiceCard({ service: s, bookLabel }: { service: Service; bookLabel: string }) {
+export function ServiceCard({ service: s, bookLabel, headingLevel: Heading = "h2" }: { service: Service; bookLabel: string; headingLevel?: "h2" | "h3" }) {
   const href = `/services/${s.slug}`;
   const enquire = s.price === null;
   const more = s.benefits.length - MAX_BENEFITS;
@@ -21,7 +21,7 @@ export function ServiceCard({ service: s, bookLabel }: { service: Service; bookL
           <span className="grid size-12 shrink-0 place-items-center rounded-full border border-gold/60"><ServiceIcon name={s.icon} className="size-6 text-gold-text" /></span>
           {s.duration && <span className="flex items-center gap-2 text-sm font-medium"><Clock className="size-4 text-gold-text" aria-hidden="true" />{s.duration}</span>}
         </div>
-        <h2 className="mt-5 text-2xl leading-tight"><Link href={href} className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">{s.title}</Link></h2>
+        <Heading className="mt-5 text-2xl leading-tight"><Link href={href} className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">{s.title}</Link></Heading>
         <p className="mt-2 font-heading text-3xl font-semibold">{enquire ? <span className="text-xl text-muted-foreground">Fee on request</span> : s.price === 0 ? "Free" : formatPrice(s.price!, s.currency)}</p>
         <p className="mt-3 text-muted-foreground">{s.shortDescription}</p>
         {s.benefits.length > 0 && (

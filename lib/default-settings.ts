@@ -19,7 +19,7 @@ export const defaultSettings: SiteSettings = {
     favicon: null,
   },
   theme: {
-    primary: "#6d1a2d", deep: "#211b3f", accent: "#dc9424", background: "#fbf7ee",
+    primary: "#c01212", deep: "#f2a080", accent: "#f99030", background: "#f5e6da",
     headingFont: "cormorant", bodyFont: "inter", darkMode: true,
   },
   homepage: {
@@ -29,21 +29,27 @@ export const defaultSettings: SiteSettings = {
         subtitle: "One-to-one astrology consultations over Google Meet, Zoom or phone, and personal mentorship for sincere students of Jyotish.",
         ctaLabel: "Book Consultation", ctaHref: "/book", cta2Label: "1 to 1 Mentorship", cta2Href: "/services/1-to-1-mentorship",
       }),
-      section("about", {
-        title: "Meet your astrologer",
-        ctaLabel: "Read the full profile", ctaHref: "/about",
-      }),
       section("services", {
-        title: "What would you like guidance on?",
-        subtitle: "Career, marriage, health, property, finance, family and more. Choose a 40 or 75 minute consultation, or learn Jyotish one to one.",
+        title: "Consultation",
+        subtitle: "Career, marriage, health, property, finance or family: choose a 40 or 75 minute one-to-one consultation.",
         ctaLabel: "See all services", ctaHref: "/services", limit: 6,
       }),
+      section("books", { title: "Books", subtitle: "Read and study Jyotish at home.", limit: 8 }),
+      section("mentorship", {
+        title: "Education and mentorship",
+        subtitle: "Learn one to one, shaped around your goals and your level.",
+        ctaLabel: "About the programme", ctaHref: "/services/1-to-1-mentorship",
+      }),
       section("courses", {
-        title: "Learn Jyotish properly, from the first house onward",
+        title: "Courses",
         subtitle: "Structured lessons you can follow at your own pace.",
         ctaLabel: "Browse all courses", ctaHref: "/courses", limit: 3,
       }),
-      section("why", {
+      section("about", {
+        visible: false, title: "Meet your astrologer",
+        ctaLabel: "Read the full profile", ctaHref: "/about",
+      }),
+      section("why", { visible: false,
         title: "How we work",
         subtitle: "A reading is only useful if you can understand it and question it.",
         items: [
@@ -53,10 +59,10 @@ export const defaultSettings: SiteSettings = {
           { title: "Private by default", text: "Your birth details and questions stay between you and the astrologer." },
         ],
       }),
-      section("testimonials", { title: "What people say", ctaLabel: "Read all testimonials", ctaHref: "/testimonials", limit: 8 }),
-      section("blog", { title: "From the journal", subtitle: "Short reads on charts, timing and tradition.", ctaLabel: "All articles", ctaHref: "/blog", limit: 3 }),
-      section("faq", { title: "Questions people ask first", limit: 8 }),
-      section("cta", {
+      section("testimonials", { visible: false, title: "What people say", ctaLabel: "Read all testimonials", ctaHref: "/testimonials", limit: 8 }),
+      section("blog", { visible: false, title: "From the journal", subtitle: "Short reads on charts, timing and tradition.", ctaLabel: "All articles", ctaHref: "/blog", limit: 3 }),
+      section("faq", { visible: false, title: "Questions people ask first", limit: 8 }),
+      section("cta", { visible: false,
         title: "Have a question you keep returning to?",
         subtitle: "Send your birth details and what is on your mind. We will suggest the right consultation.",
         ctaLabel: "Book Consultation", ctaHref: "/book", cta2Label: "Contact us", cta2Href: "/contact",
@@ -123,3 +129,18 @@ export const defaultSettings: SiteSettings = {
     refund: "<h2>Consultations</h2><p>Tell us at least 24 hours before your appointment to reschedule or cancel.</p><h2>Courses</h2><p>Write to us within 7 days of enrolling if the course is not right for you.</p><p><em>This is starter text. Set your own policy before you launch.</em></p>",
   },
 };
+
+/**
+ * A homepage saved before the books and mentorship sections existed gets the present layout: the hero and the four offers.
+ * Its other sections are kept but switched off. Once the admin saves the homepage, their own choice is used.
+ */
+export function currentHomepage(saved: SiteSettings["homepage"]): SiteSettings["homepage"] {
+  if (saved.sections.some((s) => s.type === "books" || s.type === "mentorship")) return saved;
+  const sections = defaultSettings.homepage.sections.map((base) => {
+    const old = saved.sections.find((s) => s.type === base.type);
+    if (!old) return base;
+    if (base.type === "services" || base.type === "courses") return { ...old, visible: true, title: base.title, subtitle: base.subtitle };
+    return base.visible ? old : { ...old, visible: false };
+  });
+  return { sections };
+}

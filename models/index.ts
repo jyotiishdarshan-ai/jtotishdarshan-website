@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { CourseInput, ServiceInput, BlogPostInput, CategoryInput, TestimonialInput, FaqInput, GalleryItemInput } from "@/lib/validations/content";
+import type { CourseInput, ServiceInput, BlogPostInput, CategoryInput, TestimonialInput, FaqInput, GalleryItemInput, BookInput } from "@/lib/validations/content";
 import type { Media } from "@/lib/validations/common";
 import { CURRENCIES, LANGUAGES, LEVELS, MODES } from "@/lib/validations/content";
 import { build, faqList, media, seo, slug, status, str } from "./shared";
@@ -168,6 +168,20 @@ const galleryItemSchema = build({
   order: { type: Number, default: 0 },
 });
 export const GalleryItem = model<GalleryItemInput>("GalleryItem", galleryItemSchema);
+
+const bookSchema = build({
+  title: { type: String, required: true, trim: true },
+  author: str,
+  description: str,
+  cover: media,
+  language: str,
+  price: { type: Number, default: null, min: 0 },
+  currency: { type: String, enum: CURRENCIES, default: "INR" },
+  buyUrl: str,
+  visible: { type: Boolean, default: true },
+  order: { type: Number, default: 0 },
+});
+export const Book = model<BookInput>("Book", bookSchema);
 
 /* ---------- Leads, enrollments, payments ---------- */
 export const ENQUIRY_STATUS = ["new", "read", "resolved"] as const;

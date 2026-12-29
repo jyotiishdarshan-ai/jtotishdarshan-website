@@ -171,4 +171,19 @@ export const galleryItemSchema = z.object({
 });
 export type GalleryItemInput = z.infer<typeof galleryItemSchema>;
 
+export const bookSchema = z.object({
+  title,
+  author: z.string().trim().max(120),
+  description: z.string().trim().max(400),
+  cover: mediaSchema.nullable(),
+  language: z.string().trim().max(60),
+  price: price.nullable(),
+  currency: z.enum(CURRENCIES),
+  /** A shop page such as Amazon. Empty = the visitor orders on WhatsApp. */
+  buyUrl: httpUrlSchema,
+  visible: z.boolean(),
+  order: z.number().int(),
+});
+export type BookInput = z.infer<typeof bookSchema>;
+
 export { hrefSchema };

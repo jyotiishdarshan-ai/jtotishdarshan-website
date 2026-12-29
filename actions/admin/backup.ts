@@ -42,7 +42,7 @@ export async function restoreFrom(backup: string, input: unknown) {
       if (error instanceof BackupError) return fail(error.message);
       throw error;
     }
-    refreshSite("settings", "courses", "services", "posts", "categories", "testimonials", "faqs", "gallery");
+    refreshSite("settings", "courses", "services", "posts", "categories", "testimonials", "faqs", "gallery", "books");
     return done(undefined, "Restored. The website is updated.");
   });
 }

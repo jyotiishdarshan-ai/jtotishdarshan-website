@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookMarked, Check, GraduationCap, MonitorPlay, Sparkles, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/shared/brand-icons";
+import { BookCard } from "@/components/shared/book-card";
 import { CourseCard } from "@/components/shared/course-card";
 import { FaqList, faqJsonLd } from "@/components/shared/faq-list";
 import { JsonLd } from "@/components/shared/json-ld";
@@ -9,15 +10,62 @@ import { KundliChart } from "@/components/shared/kundli-chart";
 import { MediaImage } from "@/components/shared/media-image";
 import { Rise } from "@/components/shared/motion";
 import { PostCard } from "@/components/shared/post-card";
-import { ServiceIcon } from "@/components/shared/service-icon";
+import { ServiceCard } from "@/components/shared/service-card";
 import { Button } from "@/components/ui/button";
-import { getCourses, getFaqs, getPosts, getServices, getSettings, getTestimonials } from "@/lib/data";
-import { formatPrice, whatsappLink } from "@/lib/format";
+import { getBooks, getCourses, getFaqs, getPosts, getService, getServices, getSettings, getTestimonials } from "@/lib/data";
+import { whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { HomeSection } from "@/lib/validations/settings";
 import { TestimonialSlider } from "./testimonial-slider";
 
 type Props = { section: HomeSection };
+
+/** The service a link such as /services/1-to-1-mentorship opens. */
+const serviceSlug = (href: string) => href.match(/^\/services\/([^/?#]+)/)?.[1] ?? null;
+
+/** Featured services first, without the programme that the mentorship section already shows. */
+async function getConsultations() {
+  const [services, { homepage }] = await Promise.all([getServices(), getSettings()]);
+  const mentorship = homepage.sections.find((s) => s.type === "mentorship" && s.visible);
+  const taken = mentorship && serviceSlug(mentorship.ctaHref);
+  return services.filter((s) => s.slug !== taken).sort((a, b) => Number(b.featured) - Number(a.featured));
+}
+
+type Topic = { type: HomeSection["type"]; id: string; label: string; text: string; Icon: LucideIcon };
+const TOPICS: Topic[] = [
+  { type: "services", id: "consultation", label: "Consultation", text: "One-to-one chart reading", Icon: Sparkles },
+  { type: "books", id: "books", label: "Books", text: "Study at home", Icon: BookMarked },
+  { type: "mentorship", id: "mentorship", label: "Mentorship", text: "Personal education in Jyotish", Icon: GraduationCap },
+  { type: "courses", id: "courses", label: "Courses", text: "Step-by-step lessons", Icon: MonitorPlay },
+];
+
+/** Links from the hero to the offers below it, in the order they appear. */
+async function TopicLinks() {
+  const [{ homepage }, consultations, courses] = await Promise.all([getSettings(), getConsultations(), getCourses()]);
+  const mentorship = serviceSlug(homepage.sections.find((s) => s.type === "mentorship")?.ctaHref ?? "");
+  const empty: Partial<Record<HomeSection["type"], boolean>> = {
+    services: !consultations.length, courses: !courses.length, mentorship: mentorship !== null && !(await getService(mentorship)),
+  };
+  const topics = homepage.sections.filter((s) => s.visible && !empty[s.type]).flatMap((s) => TOPICS.filter((t) => t.type === s.type));
+  if (!topics.length) return null;
+  return (
+    <nav aria-label="What we offer" className="wrap pb-10 md:pb-14">
+      <ul className="grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+        {topics.map(({ id, label, text, Icon }) => (
+          <li key={id}>
+            <a href={`#${id}`} className="flex h-full flex-col gap-3 rounded-xl border border-deep-gold/40 bg-deep/70 p-4 outline-none transition-colors hover:border-deep-gold hover:bg-deep-foreground/10 focus-visible:ring-3 focus-visible:ring-deep-gold/60 sm:flex-row sm:items-center">
+              <Icon className="size-7 shrink-0 text-deep-gold" strokeWidth={1.5} aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block font-heading text-xl leading-tight font-semibold sm:text-2xl">{label}</span>
+                <span className="mt-0.5 block text-sm text-deep-foreground/75">{text}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 function MoreLink({ section, className }: Props & { className?: string }) {
   if (!section.ctaLabel || !section.ctaHref) return null;
@@ -49,17 +97,18 @@ function Hero({ section }: Props) {
           <div className="absolute inset-0 -z-10 bg-linear-to-r from-deep via-deep/85 to-deep/50" />
         </>
       )}
-      <div className="wrap grid items-center gap-10 py-14 md:grid-cols-[1.15fr_1fr] md:py-20 lg:min-h-[38rem]">
+      <div className="wrap grid items-center gap-10 py-12 md:grid-cols-[1.15fr_1fr] md:py-16">
         <div>
           <h1 className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.25rem]">{section.title}</h1>
           {section.subtitle && <p className="mt-5 max-w-xl text-lg text-deep-foreground/85">{section.subtitle}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            {section.ctaLabel && <Button asChild size="lg" variant="gold"><Link href={section.ctaHref || "/book"}>{section.ctaLabel}</Link></Button>}
+            {section.ctaLabel && <Button asChild size="lg" variant="cta"><Link href={section.ctaHref || "/book"}>{section.ctaLabel}</Link></Button>}
             {section.cta2Label && <Button asChild size="lg" variant="onDeep"><Link href={section.cta2Href || "/courses"}>{section.cta2Label}</Link></Button>}
           </div>
         </div>
-        <KundliChart className="mx-auto w-full max-w-72 text-deep-gold md:max-w-md" />
+        <KundliChart className="mx-auto hidden w-full max-w-sm text-deep-gold md:block" />
       </div>
+      <TopicLinks />
     </section>
   );
 }
@@ -96,30 +145,71 @@ async function About({ section }: Props) {
   );
 }
 
-async function Services({ section }: Props) {
-  const all = await getServices();
-  const services = [...all].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, section.limit);
-  if (!services.length) return null;
+async function Consultation({ section }: Props) {
+  const [services, { labels }] = await Promise.all([getConsultations(), getSettings()]);
+  const shown = services.slice(0, section.limit);
+  if (!shown.length) return null;
   return (
-    <section className="section bg-secondary/60">
+    <section id="consultation" className="section bg-secondary/60">
       <div className="wrap">
         <Heading section={section}><MoreLink section={section} /></Heading>
-        <ul className="grid gap-x-12 border-t md:grid-cols-2">
-          {services.map((s) => (
-            <li key={s._id} className="border-b border-foreground/15">
-              <Link href={`/services/${s.slug}`} className="group flex gap-5 rounded-lg py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                <ServiceIcon name={s.icon} className="mt-1 size-8 shrink-0 text-primary" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-4">
-                    <span className="font-heading text-2xl font-semibold group-hover:text-primary">{s.title}</span>
-                    {s.price !== null && <span className="shrink-0 font-medium">{formatPrice(s.price, s.currency)}</span>}
-                  </span>
-                  <span className="mt-1 block text-muted-foreground">{s.shortDescription}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className={cn("grid gap-6 md:grid-cols-2", shown.length > 2 && shown.length !== 4 && "lg:grid-cols-3")}>
+          {shown.map((s) => <li key={s._id}><ServiceCard service={s} bookLabel={labels.book} headingLevel="h3" /></li>)}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+async function Books({ section }: Props) {
+  const [all, { contact, labels }] = await Promise.all([getBooks(), getSettings()]);
+  const books = all.slice(0, section.limit);
+  const ask = whatsappLink(contact.whatsappNumber, "Namaste, I would like to know about your books.");
+  return (
+    <section id="books" className="section">
+      <div className="wrap">
+        <Heading section={section} />
+        {books.length ? (
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {books.map((b) => <li key={b._id}><BookCard book={b} whatsappNumber={contact.whatsappNumber} /></li>)}
+          </ul>
+        ) : (
+          <div className="flex flex-col items-start justify-between gap-5 rounded-xl border border-dashed p-6 sm:p-8 md:flex-row md:items-center">
+            <div>
+              <h3 className="text-2xl">Books are being added</h3>
+              <p className="mt-1 text-muted-foreground">Please check back soon, or ask us which book to start with.</p>
+            </div>
+            <Button asChild variant="outline" size="lg" className="max-md:w-full">
+              {ask ? <a href={ask} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="size-5" /> {labels.whatsapp}</a> : <Link href="/contact">Ask us</Link>}
+            </Button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+async function Mentorship({ section }: Props) {
+  const slug = serviceSlug(section.ctaHref);
+  const programme = slug ? await getService(slug) : null;
+  if (slug && !programme) return null; // unpublished, so its page would not open
+  return (
+    <section id="mentorship" className="section bg-deep text-deep-foreground">
+      <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
+        <div>
+          <h2 className="text-3xl md:text-[2.75rem] md:leading-[1.1]">{section.title}</h2>
+          {section.subtitle && <p className="mt-4 text-lg text-deep-foreground/80">{section.subtitle}</p>}
+          {section.ctaLabel && section.ctaHref && <Button asChild size="lg" variant="cta" className="mt-8"><Link href={section.ctaHref}>{section.ctaLabel}</Link></Button>}
+        </div>
+        {programme && (
+          <div>
+            <h3 className="text-2xl md:text-3xl">{programme.title}</h3>
+            <p className="mt-3 text-lg text-deep-foreground/80">{programme.shortDescription}</p>
+            <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
+              {programme.benefits.map((b) => <li key={b} className="flex gap-3 border-t border-deep-gold/50 py-4"><Check className="mt-1 size-4 shrink-0 text-deep-gold" aria-hidden="true" />{b}</li>)}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -129,7 +219,7 @@ async function Courses({ section }: Props) {
   const courses = (await getCourses()).slice(0, section.limit);
   if (!courses.length) return null;
   return (
-    <section className="section">
+    <section id="courses" className="section">
       <div className="wrap">
         <Heading section={section}><MoreLink section={section} /></Heading>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,5 +323,5 @@ async function Cta({ section }: Props) {
 }
 
 export const homeSections: Record<HomeSection["type"], (props: Props) => ReactNode | Promise<ReactNode>> = {
-  hero: Hero, about: About, services: Services, courses: Courses, why: Why, testimonials: Testimonials, blog: Blog, faq: Faq, cta: Cta,
+  hero: Hero, about: About, services: Consultation, books: Books, mentorship: Mentorship, courses: Courses, why: Why, testimonials: Testimonials, blog: Blog, faq: Faq, cta: Cta,
 };

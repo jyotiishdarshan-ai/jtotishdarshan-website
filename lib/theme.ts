@@ -22,7 +22,8 @@ export function contrast(a: string, b: string) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const INK = "#231a1c";
+/** The indigo of the handwriting in the Instagram posts. */
+const INK = "#2b2152";
 const PAPER = "#fffaf0";
 const readableOn = (bg: string) => (contrast(PAPER, bg) >= contrast(INK, bg) ? PAPER : INK);
 
@@ -35,7 +36,10 @@ export function ensureReadable(color: string, bg: string, ratio = 4.5) {
 }
 
 function palette(t: Theme, dark: boolean): Record<string, string> {
-  const bg = dark ? mix(t.deep, "#0b090d", 0.72) : t.background;
+  // A light band colour needs more black before light text is readable on it.
+  const light = luminance(t.deep) > 0.3;
+  const bg = dark ? mix(t.deep, "#0b090d", light ? 0.88 : 0.72) : t.background;
+  const deep = dark ? mix(t.deep, "#000000", light ? 0.62 : 0.35) : t.deep;
   const fg = dark ? "#f3ece0" : readableOn(bg) === INK ? INK : PAPER;
   const card = mix(bg, "#ffffff", dark ? 0.05 : 0.6);
   const muted = mix(bg, fg, dark ? 0.1 : 0.05);
@@ -63,9 +67,9 @@ function palette(t: Theme, dark: boolean): Record<string, string> {
     gold: t.accent,
     "gold-foreground": readableOn(t.accent),
     "gold-text": ensureReadable(t.accent, muted),
-    deep: dark ? mix(t.deep, "#000000", 0.35) : t.deep,
-    "deep-foreground": readableOn(t.deep),
-    "deep-gold": ensureReadable(t.accent, t.deep),
+    deep,
+    "deep-foreground": readableOn(deep),
+    "deep-gold": ensureReadable(t.accent, deep),
     destructive: dark ? "#f2867c" : "#b3261e",
   };
 }
