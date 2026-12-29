@@ -53,6 +53,8 @@ export const resetWithCodeSchema = newPasswordSchema.extend({ email });
 
 export const profileSchema = z.object({ name, phone: phoneSchema });
 export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter your current password").max(72), password });
+/** Confirms it is really the admin before a restore. */
+export const restoreSchema = z.object({ password: z.string().min(1, "Enter your password").max(72) });
 
 export const studentSchema = z.object({ name, email, phone: phoneSchema, password });
 export const resetPasswordSchema = z.object({ password });
