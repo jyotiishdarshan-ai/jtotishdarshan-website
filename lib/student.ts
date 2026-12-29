@@ -1,5 +1,6 @@
 import "server-only";
 import { connectDB, plain } from "@/lib/db";
+import { typedUtr } from "@/lib/upi";
 import { Course, Enrollment, PaymentProof } from "@/models";
 import type { Course as CourseT } from "@/types";
 
@@ -39,7 +40,7 @@ export async function getMyCourses(userId: string): Promise<MyCourse[]> {
 export async function getPendingPayments(userId: string) {
   await connectDB();
   const rows = await PaymentProof.find({ user: userId, status: "pending" }).select("courseTitle utr").sort({ createdAt: -1 }).lean();
-  return rows.map((p) => ({ id: String(p._id), title: p.courseTitle, utr: p.utr }));
+  return rows.map((p) => ({ id: String(p._id), title: p.courseTitle, utr: typedUtr(p.utr) }));
 }
 
 /** The full course, only for someone enrolled in it. Enrolled students keep access when a course goes back to draft. */

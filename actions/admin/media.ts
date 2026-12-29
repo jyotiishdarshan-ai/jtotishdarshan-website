@@ -5,7 +5,7 @@ import { adminAction, done, fail } from "@/lib/action";
 import { cloudinary, isCloudinaryConfigured, UPLOAD_ROOT } from "@/lib/cloudinary";
 import { connectDB } from "@/lib/db";
 import { findUsedIds } from "@/lib/media-cleanup";
-import { UPLOAD_KINDS, UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
+import { MAX_SAVED_IMAGE_BYTES, UPLOAD_KINDS, UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
 import type { Media } from "@/lib/validations/common";
 
 const NOT_READY = "Cloudinary is not connected. Add the three CLOUDINARY_ keys to your environment variables and restart.";
@@ -47,7 +47,8 @@ export async function confirmUpload(kind: UploadKind, publicId: string, isPrivat
     if (!inRoot(String(publicId))) return fail("Unknown file.");
     const options = { resource_type: rule.resourceType, type: isPrivate ? "authenticated" : "upload" };
     const file = (await cloudinary.api.resource(publicId, options)) as Resource;
-    if (file.bytes > rule.maxBytes || !(rule.formats as readonly string[]).includes(file.format ?? "")) {
+    const maxBytes = kind === "image" ? MAX_SAVED_IMAGE_BYTES : rule.maxBytes;
+    if (file.bytes > maxBytes || !(rule.formats as readonly string[]).includes(file.format ?? "")) {
       await cloudinary.uploader.destroy(publicId, options);
       return fail(`That file was not accepted. Use ${rule.label}.`);
     }

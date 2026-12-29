@@ -1,13 +1,18 @@
 import mongoose, { Schema, type Model } from "mongoose";
 import type { CourseInput, ServiceInput, BlogPostInput, CategoryInput, TestimonialInput, FaqInput, GalleryItemInput } from "@/lib/validations/content";
+import type { Media } from "@/lib/validations/common";
 import { CURRENCIES, LANGUAGES, LEVELS, MODES } from "@/lib/validations/content";
 import { build, faqList, media, seo, slug, status, str } from "./shared";
 
 type Id = mongoose.Types.ObjectId;
 const ref = (model: string) => ({ type: Schema.Types.ObjectId, ref: model, default: null });
 
-/** Reuse compiled models across hot reloads. */
+/**
+ * Reuses a compiled model. In development the model is compiled again after an edit:
+ * an old one would silently drop fields that were added since the server started.
+ */
 function model<T>(name: string, schema: Schema): Model<T> {
+  if (process.env.NODE_ENV === "development") return mongoose.model<T>(name, schema as unknown as Schema<T>, undefined, { overwriteModels: true });
   return (mongoose.models[name] as Model<T>) ?? mongoose.model<T>(name, schema as unknown as Schema<T>);
 }
 
@@ -295,7 +300,10 @@ export interface PaymentProofDoc {
   /** Whole currency units, as shown to the student. */
   amount: number;
   currency: string;
+  /** The screenshot's id when the student typed no number. Show it through typedUtr() only. */
   utr: string;
+  /** Private picture of the payment. Missing on payments sent before screenshots were asked for. */
+  screenshot?: Media | null;
   status: (typeof PROOF_STATUS)[number];
   /** Why it was rejected. The student sees this. */
   reason: string;
@@ -312,6 +320,7 @@ const paymentProofSchema = build({
   amount: { type: Number, required: true },
   currency: { type: String, required: true },
   utr: { type: String, required: true },
+  screenshot: media,
   status: { type: String, enum: PROOF_STATUS, default: "pending" },
   reason: str,
   reviewedAt: { type: Date, default: null },

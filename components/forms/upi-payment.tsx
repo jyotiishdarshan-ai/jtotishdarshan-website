@@ -2,18 +2,22 @@
 
 import { Check, Copy, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner";
-import { submitPaymentProof } from "@/actions/learning";
+import { startScreenshotUpload, submitPaymentProof } from "@/actions/learning";
 import { MediaImage } from "@/components/shared/media-image";
 import { Button } from "@/components/ui/button";
+import { sendFile } from "@/lib/send-file";
+import { shrinkImage } from "@/lib/shrink-image";
 import type { Media } from "@/lib/validations/common";
-import { utrSchema } from "@/lib/validations/forms";
+import { optionalUtrSchema, utrSchema } from "@/lib/validations/forms";
+import type { ActionResult } from "@/types";
 import { TextField } from "./fields";
+import { ScreenshotField } from "./screenshot-field";
 import { useActionForm } from "./use-action-form";
 
-type Props = { courseId: string; price: string; qr: Media | null; upiId: string; upiName: string };
+type Props = { courseId: string; price: string; qr: Media | null; upiId: string; upiName: string; canAttach: boolean };
 
 function CopyUpiId({ upiId }: { upiId: string }) {
   const [copied, setCopied] = useState(false);
@@ -47,19 +51,47 @@ const Step = ({ number, title, children }: { number: number; title: string; chil
 /** Cloudinary sends the file as a download with this flag. A plain link would only open it. */
 const downloadUrl = (url: string) => url.replace("/image/upload/", "/image/upload/fl_attachment/");
 
-/** Pay by QR code or UPI ID, then send the UTR for the admin to verify. */
-export function UpiPayment({ courseId, price, qr, upiId, upiName }: Props) {
+/** Pay by QR code or UPI ID, then send a screenshot, and the UTR if known, for the admin to verify. */
+export function UpiPayment({ courseId, price, qr, upiId, upiName, canAttach }: Props) {
   const router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
+  const [missing, setMissing] = useState(false);
+  // Kept after a refused UTR, so the same picture is not uploaded twice.
+  const [sent, setSent] = useState<{ file: File; id: string } | null>(null);
+
+  async function send(utr: string): Promise<ActionResult> {
+    let screenshot = "";
+    if (file && sent?.file === file) screenshot = sent.id;
+    else if (file) {
+      const signed = await startScreenshotUpload();
+      if (!signed.ok) return signed;
+      try {
+        screenshot = await sendFile(signed.data, await shrinkImage(file), file.name);
+      } catch {
+        return { ok: false, error: "The screenshot could not be uploaded. Check your connection and try again." };
+      }
+      setSent({ file, id: screenshot });
+    }
+    return submitPaymentProof(courseId, { utr, screenshot });
+  }
+
   const { form, submit, busy } = useActionForm({
-    schema: utrSchema,
+    schema: canAttach ? optionalUtrSchema : utrSchema,
     defaults: { utr: "" },
-    action: (data) => submitPaymentProof(courseId, data),
+    action: ({ utr }) => send(utr),
     onDone: () => {
       toast.success("Payment details sent");
       window.scrollTo({ top: 0 });
       router.refresh();
     },
   });
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!canAttach || file) return void submit(event);
+    event.preventDefault();
+    setMissing(true);
+    void form.trigger();
+    event.currentTarget.querySelector<HTMLInputElement>("input[type=file]")?.focus();
+  }
   return (
     <div className="grid gap-8">
       <Step number={1} title={`Pay ${price}`}>
@@ -72,15 +104,16 @@ export function UpiPayment({ courseId, price, qr, upiId, upiName }: Props) {
           <div className={qr ? "grid gap-4" : "grid gap-4 sm:col-span-2"}>
             <p className="text-muted-foreground">{qr ? "Scan the code with any UPI app, such as Google Pay, PhonePe or Paytm." : "Send the amount to this UPI ID from any app, such as Google Pay, PhonePe or Paytm."}</p>
             {upiName && <p><span className="block text-sm text-muted-foreground">Name on the account</span><span className="font-medium">{upiName}</span></p>}
-            {upiId && <CopyUpiId upiId={upiId} />}
             {qr && <Button asChild variant="outline" className="w-full sm:w-fit"><a href={downloadUrl(qr.url)} download target="_blank" rel="noopener noreferrer"><Download /> Save QR code</a></Button>}
           </div>
+          {upiId && <div className="sm:col-span-2"><CopyUpiId upiId={upiId} /></div>}
         </div>
       </Step>
-      <Step number={2} title="Send us the UTR number">
+      <Step number={2} title="Send us your payment details">
         <FormProvider {...form}>
-          <form onSubmit={submit} noValidate className="grid gap-5">
-            <TextField name="utr" label="UTR or transaction ID" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={60} placeholder="e.g. 412345678901" hint="Open the payment in your UPI app to find it. It is usually 12 digits." />
+          <form onSubmit={onSubmit} noValidate className="grid gap-5">
+            {canAttach && <ScreenshotField file={file} onChange={setFile} disabled={busy} missing={missing} />}
+            <TextField name="utr" label={canAttach ? "UTR or transaction ID (optional)" : "UTR or transaction ID"} required={!canAttach} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={60} placeholder="e.g. 412345678901" hint="Open the payment in your UPI app to find it. It is usually 12 digits." />
             <Button type="submit" variant="cta" size="lg" disabled={busy} className="w-full">{busy ? "Sending…" : "Submit for verification"}</Button>
           </form>
         </FormProvider>

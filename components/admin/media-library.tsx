@@ -13,6 +13,7 @@ import { UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
 import { Confirm } from "./confirm";
 import { useUpload } from "./use-upload";
 
+const fileSize = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 const fileKind = (type: "image" | "video", file: File): UploadKind => (type === "video" ? "video" : file.type === "application/pdf" ? "pdf" : "image");
 
 function UploadButton({ type, onDone }: { type: "image" | "video"; onDone: () => void }) {
@@ -83,7 +84,7 @@ export function MediaLibrary({ type }: { type: "image" | "video" }) {
                 {m.format === "pdf" ? <div className="grid aspect-[4/3] place-items-center bg-muted"><FileText className="size-8 text-muted-foreground" /></div> : <img src={m.previewUrl} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />}
                 <div className="p-3">
                   <p className="truncate text-sm" title={name}>{name}</p>
-                  <p className="text-xs text-muted-foreground">{m.format?.toUpperCase()}, {((m.bytes ?? 0) / 1024 / 1024).toFixed(1)} MB</p>
+                  <p className="text-xs text-muted-foreground">{m.format?.toUpperCase()}, {fileSize(m.bytes ?? 0)}</p>
                   <div className="mt-1 flex min-h-11 items-center justify-between">
                     <Badge variant={m.inUse ? "default" : "outline"}>{m.inUse ? "In use" : "Not used"}</Badge>
                     <span className="flex">

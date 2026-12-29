@@ -3,15 +3,17 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { done, fail, parseInput } from "@/lib/action";
+import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { getSettings } from "@/lib/data";
 import { connectDB } from "@/lib/db";
 import { finalPrice, youtubeId } from "@/lib/format";
+import { readScreenshot, signScreenshot } from "@/lib/payment-screenshot";
 import { upiReady } from "@/lib/upi";
 import { allowRequest } from "@/lib/rate-limit";
 import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
 import { getCurrentStudent, getCurrentUser } from "@/lib/session";
 import { objectIdSchema } from "@/lib/validations/common";
-import { reviewSchema, utrSchema } from "@/lib/validations/forms";
+import { paymentProofSchema, reviewSchema } from "@/lib/validations/forms";
 import { Course, Enrollment, Payment, PaymentProof, Testimonial } from "@/models";
 import type { ActionResult, Checkout } from "@/types";
 
@@ -47,12 +49,26 @@ export async function startEnrollment(courseId: string): Promise<ActionResult<{ 
   }
 }
 
-/** Saves the UTR of a UPI payment for the admin to verify. The course opens only when the admin approves it. */
+/** Prepares the upload of a payment screenshot, which goes from the browser to a private folder. */
+export async function startScreenshotUpload(): Promise<ActionResult<{ url: string; fields: Record<string, string> }>> {
+  const user = await getCurrentStudent();
+  if (!user) return fail("Please log in again.");
+  if (!isCloudinaryConfigured()) return fail("Screenshots cannot be uploaded right now. Please message us.");
+  try {
+    if (!(await allowRequest("payment-screenshot", user.id, 10, 3600))) return fail("Too many uploads. Please wait an hour, or message us.");
+    return done(signScreenshot(user.id));
+  } catch (error) {
+    console.error("[payment screenshot]", error);
+    return fail("We could not upload the screenshot just now. Please try again.");
+  }
+}
+
+/** Saves the screenshot of a UPI payment, and its UTR if given, for the admin to verify. The course opens only when the admin approves it. */
 export async function submitPaymentProof(courseId: string, input: unknown): Promise<ActionResult> {
   const user = await getCurrentStudent();
   if (!user) return fail("Please log in again.");
   if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
-  const parsed = parseInput(utrSchema, input);
+  const parsed = parseInput(paymentProofSchema, input);
   if (!parsed.ok) return parsed;
   try {
     if (!(await allowRequest("payment-proof", user.id, 10, 3600))) return fail("Too many attempts. Please wait an hour, or message us.");
@@ -60,17 +76,26 @@ export async function submitPaymentProof(courseId: string, input: unknown): Prom
     if (!course) return fail("This course is not open for enrollment.");
     if (!upiReady(payments, course.currency)) return fail("UPI payment is not available right now. If you have already paid, please message us.");
     if (await Enrollment.exists({ user: user.id, course: courseId, status: "active" })) return fail("You are already enrolled. Open it from My Courses.");
+    const { utr, screenshot } = parsed.data;
+    const picture = screenshot ? await readScreenshot(user.id, screenshot).catch(() => null) : null;
+    if (screenshot && !picture) return fail("We could not use this screenshot. Please choose it again.");
+    // Without Cloudinary there is no way to send a picture, so the number is needed instead.
+    if (!picture && isCloudinaryConfigured()) return fail("Add a screenshot of your payment.");
+    const reference = utr || picture?.publicId;
+    if (!reference) return fail("Enter the UTR of your payment.", { utr: "Enter the UTR or transaction ID" });
     // The price always comes from the database, never from the browser.
     await PaymentProof.create({
       user: user.id, course: courseId, courseTitle: course.title, name: user.name, email: user.email, phone: user.phone,
-      amount: finalPrice(course), currency: course.currency, utr: parsed.data.utr,
+      amount: finalPrice(course), currency: course.currency, utr: reference, screenshot: picture,
     });
     return done(undefined);
   } catch (error) {
     const duplicate = error as { code?: number; keyPattern?: Record<string, unknown> };
     if (duplicate.code === 11000)
       return duplicate.keyPattern?.utr
-        ? fail("This payment was already used.", { utr: "This number was already sent. Check it, or message us." })
+        ? parsed.data.utr
+          ? fail("This payment was already used.", { utr: "This number was already sent. Check it, or message us." })
+          : fail("This screenshot was already sent. Choose the one for this payment.")
         : fail("We already have your payment details for this course and are checking them.");
     console.error("[payment proof]", error);
     return fail("We could not save this just now. Please try again.");
