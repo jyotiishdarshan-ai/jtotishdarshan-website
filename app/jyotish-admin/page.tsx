@@ -73,7 +73,7 @@ export default async function DashboardPage() {
     { label: "Courses", value: courses, note: `${published} published`, href: "/jyotish-admin/courses", Icon: BookOpen },
   ];
   const todo = [
-    { count: pendingPayments, title: plural(pendingPayments, "payment to verify", "payments to verify"), note: "Match the UTR with your bank account", href: "/jyotish-admin/payments", Icon: IndianRupee },
+    { count: pendingPayments, title: plural(pendingPayments, "payment to verify", "payments to verify"), note: "Match it with your bank account", href: "/jyotish-admin/payments", Icon: IndianRupee },
     { count: newBookings, title: plural(newBookings, "new booking"), note: "Confirm a time with the client", href: "/jyotish-admin/bookings?status=new", Icon: CalendarCheck },
     { count: newEnquiries, title: plural(newEnquiries, "new enquiry", "new enquiries"), note: "Read and reply", href: "/jyotish-admin/enquiries?status=new", Icon: MessageSquare },
     { count: pendingReviews, title: plural(pendingReviews, "review to approve", "reviews to approve"), note: "Shown on the website once you approve", href: "/jyotish-admin/testimonials", Icon: Quote },

@@ -113,7 +113,7 @@ export function MyCourses({ name, courses, pending, whatsapp, whatsappLabel }: P
               {pending.map((p) => (
                 <li key={p.id} className="flex items-start gap-4 rounded-xl border border-gold/60 bg-card p-5">
                   <Clock className="mt-0.5 size-5 shrink-0 text-gold-text" aria-hidden="true" />
-                  <div className="min-w-0"><p className="font-medium">{p.title}</p><p className="mt-0.5 text-sm break-all text-muted-foreground">UTR {p.utr}</p></div>
+                  <div className="min-w-0"><p className="font-medium">{p.title}</p><p className="mt-0.5 text-sm break-all text-muted-foreground">{p.utr ? `UTR ${p.utr}` : "Screenshot sent"}</p></div>
                 </li>
               ))}
             </ul>

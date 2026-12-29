@@ -12,11 +12,12 @@ import { MediaImage } from "@/components/shared/media-image";
 import { Price } from "@/components/shared/price";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
+import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { getCourse, getSettings } from "@/lib/data";
 import { finalPrice, formatDate, formatPrice, percentOff, plural, whatsappLink } from "@/lib/format";
 import { onlinePaymentReady } from "@/lib/razorpay";
 import { getCurrentStudent } from "@/lib/session";
-import { upiReady } from "@/lib/upi";
+import { typedUtr, upiReady } from "@/lib/upi";
 import { Enrollment, PaymentProof } from "@/models";
 
 type Props = PageProps<"/courses/[slug]/enroll">;
@@ -86,11 +87,11 @@ async function Enroll({ slug }: { slug: string }) {
               <h2 className="mt-3 text-2xl">We are checking your payment</h2>
               <p className="mt-2 text-muted-foreground">Once we find it in our account, the course opens in My Courses. You do not need to pay again.</p>
               <dl className="mt-6 divide-y rounded-lg border px-4">
-                {[["UTR", pending.utr], ["Amount", formatPrice(pending.amount, pending.currency)], ["Sent", formatDate(pending.createdAt.toISOString(), true)]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd className="min-w-0 text-right font-medium break-all">{v}</dd></div>)}
+                {[...(typedUtr(pending.utr) ? [["UTR", pending.utr]] : []), ["Amount", formatPrice(pending.amount, pending.currency)], ["Sent", formatDate(pending.createdAt.toISOString(), true)], ...(pending.screenshot ? [["Screenshot", "Attached"]] : [])].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd className="min-w-0 text-right font-medium break-all">{v}</dd></div>)}
               </dl>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild variant="cta" size="lg" className="max-sm:w-full"><Link href="/learn">Go to My Courses</Link></Button>
-                {whatsapp && <Button asChild size="lg" variant="outline" className="max-sm:w-full"><a href={whatsappLink(settings.contact.whatsappNumber, `Namaste, I have paid for ${course.title}. UTR: ${pending.utr}`)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="size-5" /> Ask about it</a></Button>}
+                {whatsapp && <Button asChild size="lg" variant="outline" className="max-sm:w-full"><a href={whatsappLink(settings.contact.whatsappNumber, `Namaste, I have paid for ${course.title}.${typedUtr(pending.utr) && ` UTR: ${pending.utr}`}`)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="size-5" /> Ask about it</a></Button>}
               </div>
             </>
           ) : selfServe && !user ? (
@@ -107,10 +108,10 @@ async function Enroll({ slug }: { slug: string }) {
               {proof?.status === "rejected" && (
                 <div role="alert" className="mb-7 flex gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4">
                   <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
-                  <div className="min-w-0"><p className="font-semibold">We could not confirm UTR {proof.utr}</p><p className="mt-1 break-words">{proof.reason}</p><p className="mt-1 text-sm text-muted-foreground">If you have already paid, do not pay again. Send the correct number below.</p></div>
+                  <div className="min-w-0"><p className="font-semibold">We could not confirm {typedUtr(proof.utr) ? `UTR ${proof.utr}` : "your payment"}</p><p className="mt-1 break-words">{proof.reason}</p><p className="mt-1 text-sm text-muted-foreground">If you have already paid, do not pay again. Send the correct details below.</p></div>
                 </div>
               )}
-              <UpiPayment courseId={course._id} price={formatPrice(finalPrice(course), course.currency)} qr={settings.payments.upiQr} upiId={settings.payments.upiId} upiName={settings.payments.upiName} />
+              <UpiPayment courseId={course._id} price={formatPrice(finalPrice(course), course.currency)} qr={settings.payments.upiQr} upiId={settings.payments.upiId} upiName={settings.payments.upiName} canAttach={isCloudinaryConfigured()} />
               <p className="mt-6 flex items-start gap-2 border-t pt-5 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden="true" /><span>We check every payment ourselves, then open your course.{whatsapp && <> Trouble paying? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4 dark:text-gold-text">Message us on WhatsApp</a>.</>}</span></p>
             </>
           ) : selfServe ? (

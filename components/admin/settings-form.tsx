@@ -146,7 +146,7 @@ function Payments() {
       <TextareaField name="note" label="Text shown when payment is arranged by message" rows={3} className={wide} hint="On the enroll page in WhatsApp mode, and on booking forms unless Razorpay is on." />
     </FormSection>
     {mode === "upi" && (
-      <FormSection title="QR code and UPI" hint="Students scan this, pay, and send you the UTR number. Check it under Payments in the menu; approving it opens the course for them.">
+      <FormSection title="QR code and UPI" hint="Students scan this, pay, and send you a screenshot of the payment. Check it under Payments in the menu; approving it opens the course for them.">
         <MediaField name="upiQr" label="QR code" className={wide} hint="Save it from your UPI app and crop away everything around the code. Then scan it once yourself to test it." />
         <TextField name="upiId" label="UPI ID" placeholder="name@okhdfcbank" spellCheck={false} autoCapitalize="none" hint="For students on a phone, who cannot scan their own screen." />
         <TextField name="upiName" label="Name on the account" hint="Students compare this with the name their app shows." />
