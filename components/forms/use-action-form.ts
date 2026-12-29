@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import type { ZodType } from "zod";
+import { actionError } from "@/lib/action-error";
 import type { ActionResult } from "@/types";
 
 /** React Hook Form + Zod, sending valid data to a server action and showing its errors on the right fields. */
@@ -22,8 +23,8 @@ export function useActionForm<T extends FieldValues, R>({ schema, defaults, acti
       let result: ActionResult<R>;
       try {
         result = await action(data);
-      } catch {
-        showError("We could not reach the server. Check your connection and try again.");
+      } catch (error) {
+        showError(actionError(error));
         return;
       }
       if (result.ok) return onDone(result.data, result.message);

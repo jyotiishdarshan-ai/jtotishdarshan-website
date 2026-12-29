@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { actionError } from "@/lib/action-error";
 import type { Row } from "@/lib/admin-sections";
 import type { ContentKind } from "@/lib/content-registry";
 import type { ActionResult } from "@/types";
@@ -37,7 +38,7 @@ export function ContentList({ kind, section, rows: initial, sortable, empty, add
 
   const run = (action: () => Promise<ActionResult<unknown>>, undo?: () => void) =>
     start(async () => {
-      const result = await action().catch(() => ({ ok: false as const, error: "We could not reach the server. Please try again." }));
+      const result = await action().catch((error: unknown) => ({ ok: false as const, error: actionError(error) }));
       if (result.ok) toast.success(result.message);
       else {
         undo?.();

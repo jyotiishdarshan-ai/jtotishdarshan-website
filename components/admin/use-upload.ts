@@ -1,7 +1,9 @@
 "use client";
 
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useState } from "react";
 import { confirmUpload, signUpload } from "@/actions/admin/media";
+import { actionError } from "@/lib/action-error";
 import { sendFile } from "@/lib/send-file";
 import { shrinkImage } from "@/lib/shrink-image";
 import { UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
@@ -24,7 +26,7 @@ export function useUpload(kind: UploadKind, isPrivate = false) {
       const publicId = await sendFile(signed.data, ready, name, setProgress);
       return await confirmUpload(kind, publicId, isPrivate);
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : "The upload failed. Please try again." };
+      return { ok: false, error: unstable_isUnrecognizedActionError(error) ? actionError(error) : error instanceof Error ? error.message : "The upload failed. Please try again." };
     } finally {
       setProgress(null);
     }

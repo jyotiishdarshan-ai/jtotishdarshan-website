@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { actionError } from "@/lib/action-error";
 import type { CourseRow } from "@/lib/admin-sections";
 import { formatDate, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,7 @@ export function CourseList({ rows: initial }: { rows: CourseRow[] }) {
 
   const run = (action: () => Promise<ActionResult<unknown>>, undo?: () => void) =>
     start(async () => {
-      const result = await action().catch(() => ({ ok: false as const, error: "We could not reach the server. Please try again." }));
+      const result = await action().catch((error: unknown) => ({ ok: false as const, error: actionError(error) }));
       if (result.ok) toast.success(result.message);
       else {
         undo?.();
@@ -68,7 +69,7 @@ export function CourseList({ rows: initial }: { rows: CourseRow[] }) {
   }
   const duplicate = (row: CourseRow) =>
     start(async () => {
-      const result = await duplicateCourse(row.id).catch(() => ({ ok: false as const, error: "We could not reach the server. Please try again." }));
+      const result = await duplicateCourse(row.id).catch((error: unknown) => ({ ok: false as const, error: actionError(error) }));
       if (!result.ok) return void toast.error(result.error);
       toast.success(result.message);
       router.push(`/jyotish-admin/courses/${result.data.id}`);
