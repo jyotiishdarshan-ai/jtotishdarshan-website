@@ -7,3 +7,9 @@ export const UPLOAD_RULES = {
 
 export type UploadKind = keyof typeof UPLOAD_RULES;
 export const UPLOAD_KINDS = Object.keys(UPLOAD_RULES) as [UploadKind, ...UploadKind[]];
+
+/** Larger pictures are converted in the browser before the upload, and the server refuses any that are still above this. */
+export const MAX_SAVED_IMAGE_BYTES = 500_000;
+
+/** The picture of a UPI payment that a student may attach. */
+export const SCREENSHOT_RULE = { label: "JPG, PNG or WebP up to 5 MB", formats: ["jpg", "jpeg", "png", "webp"], accept: "image/jpeg,image/png,image/webp", maxBytes: 5 * 1024 * 1024 } as const;
