@@ -33,3 +33,17 @@ export function cleanHtml(html: string) {
 
 export const isEmptyHtml = (html: string) => !html || (!/<(img|iframe)/.test(html) && html.replace(/<[^>]*>/g, "").trim() === "");
 export const textFromHtml = (html: string) => sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, " ").trim();
+
+/** Numbers the main headings of cleaned rich text, so a list of contents can link to them. */
+export function withHeadingIds(html: string) {
+  const headings: { id: string; text: string }[] = [];
+  const out = html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (all, attributes: string, inner: string) => {
+    // React escapes the text again, so the entities sanitize-html leaves are turned back first.
+    const text = textFromHtml(inner).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    if (!text) return all;
+    const id = `section-${headings.length + 1}`;
+    headings.push({ id, text });
+    return `<h2 id="${id}"${attributes}>${inner}</h2>`;
+  });
+  return { html: out, headings };
+}

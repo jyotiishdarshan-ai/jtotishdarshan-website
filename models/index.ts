@@ -352,3 +352,35 @@ const rateLimitSchema = new Schema({
   expiresAt: { type: Date, required: true, expires: 0 },
 });
 export const RateLimit = model<{ key: string; count: number; expiresAt: Date }>("RateLimit", rateLimitSchema);
+
+/* ---------- Backups ---------- */
+export const BACKUP_KINDS = ["manual", "safety", "upload", "restore"] as const;
+/** The history on the admin's Account page: every backup, and every time one was restored. */
+export interface BackupDoc {
+  _id: Id;
+  kind: (typeof BACKUP_KINDS)[number];
+  ok: boolean;
+  /** Name of the admin who did it. */
+  by: string;
+  /** When the data inside was copied. For a restore, the moment the website went back to. */
+  takenAt: Date;
+  counts: Record<string, number>;
+  bytes: number;
+  /** False once the file was cleared to save space, and for restores, which have none. */
+  hasFile: boolean;
+  /** Gzipped JSON, see lib/backup.ts. Not selected unless asked for. */
+  data?: Buffer | null;
+  createdAt: Date;
+}
+const backupSchema = build({
+  kind: { type: String, enum: BACKUP_KINDS, required: true },
+  ok: { type: Boolean, default: true },
+  by: str,
+  takenAt: { type: Date, required: true },
+  counts: { type: Schema.Types.Mixed, default: {} },
+  bytes: { type: Number, default: 0 },
+  hasFile: { type: Boolean, default: false },
+  data: { type: Buffer, default: null, select: false },
+});
+backupSchema.index({ createdAt: -1 });
+export const Backup = model<BackupDoc>("Backup", backupSchema);

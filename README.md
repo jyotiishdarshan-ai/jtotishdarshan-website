@@ -70,6 +70,16 @@ To take payment online with Razorpay:
 
 Students are enrolled when the payment signature is verified. The webhook covers buyers who close the tab too early.
 
+## Backup and restore
+
+Under **Account** in the admin panel, **Back up now** saves all content, settings, students, bookings, enquiries and payments. The history below it lists every backup and restore.
+
+- Backups are stored in the same database, so download a copy now and then in case the database itself is lost. The file holds student details and password hashes: keep it private.
+- A restore replaces the present data and asks for the admin password. The present data is backed up first, so a restore can be undone.
+- Admin accounts are not in the file and never change in a restore. Cloudinary files are not in it either: an image deleted since the backup does not come back.
+- The files of the latest 20 backups are kept. Uploaded files can be up to 4 MB.
+- On Atlas a restore that fails changes nothing. A plain local MongoDB has no transactions, so there it can stop partway. Restore the entry "Saved before a restore" to go back.
+
 ## Deploy to Vercel with MongoDB Atlas
 
 1. **Atlas**: create a cluster and a database user, then copy the connection string and add `/jyotish-darshan` before the `?`. Under Network Access, allow access from anywhere (`0.0.0.0/0`), because Vercel has no fixed addresses. Use a strong database password.
@@ -95,7 +105,7 @@ Students are enrolled when the payment signature is verified. The webhook covers
 | `app/(auth)`, `app/(student)` | Login, lessons, account |
 | `app/jyotish-super-admin` | Admin login |
 | `app/jyotish-admin` | Admin panel |
-| `app/api` | Login, Razorpay webhook, CSV export |
+| `app/api` | Login, Razorpay webhook, CSV export, backup files |
 | `actions` | Server actions, the only code that changes data |
 | `components/sections` | Homepage sections, header, footer |
 | `components/admin`, `components/forms`, `components/ui` | Admin tools, forms, basic controls |
