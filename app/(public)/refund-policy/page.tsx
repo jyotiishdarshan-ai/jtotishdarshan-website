@@ -4,5 +4,5 @@ import { pageMetadata } from "@/lib/seo";
 export const generateMetadata = () => pageMetadata({ title: "Refund Policy", path: "/refund-policy" });
 
 export default function Page() {
-  return <LegalPage doc="refund" title="Refund Policy" />;
+  return <LegalPage doc="refund" />;
 }
