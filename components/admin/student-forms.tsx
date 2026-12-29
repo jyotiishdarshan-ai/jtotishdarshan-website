@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Ban, CircleCheck, KeyRound, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider } from "react-hook-form";
@@ -70,7 +70,7 @@ export function EnrollIn({ student, courses }: { student: string; courses: (Opti
   const [open, setOpen] = useState<PaidMonths>(null);
   const months = courses.find((c) => c.value === course)?.months ?? 0;
   const { busy, run } = useRun();
-  if (!courses.length) return <p className="text-muted-foreground">Already enrolled in every course.</p>;
+  if (!courses.length) return <p className="text-sm text-muted-foreground">Already enrolled in every course.</p>;
   return (
     <div className="flex flex-wrap gap-2">
       <Select value={course} onValueChange={(v) => { setCourse(v); setOpen(null); }}>
@@ -87,34 +87,41 @@ export function Unenroll({ enrollment, course }: { enrollment: string; course: s
   const { busy, run } = useRun();
   return (
     <Confirm title="Remove access?" text={`The student can no longer open "${course}". Their progress is kept in case you enroll them again.`} action="Remove access" onConfirm={() => run(() => unenrollStudent(enrollment))}>
-      <Button type="button" variant="outline" size="sm" disabled={busy}>Remove</Button>
+      <Button type="button" variant="outline" size="sm" disabled={busy} aria-label={`Remove access to ${course}`}>Remove</Button>
     </Confirm>
   );
 }
 
 export function ActiveToggle({ student, active }: { student: string; active: boolean }) {
   const { busy, run } = useRun();
-  if (!active) return <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => setStudentActive(student, true))}>Enable account</Button>;
+  if (!active) return <Button type="button" variant="outline" disabled={busy} className="w-full" onClick={() => run(() => setStudentActive(student, true))}><CircleCheck /> Enable account</Button>;
   return (
     <Confirm title="Disable this account?" text="The student is logged out and cannot log in until you enable the account again." action="Disable account" onConfirm={() => run(() => setStudentActive(student, false))}>
-      <Button type="button" variant="outline" disabled={busy}>Disable account</Button>
+      <Button type="button" variant="outline" disabled={busy} className="w-full text-destructive hover:text-destructive"><Ban /> Disable account</Button>
     </Confirm>
   );
 }
 
-export function ResetPassword({ student }: { student: string }) {
+export function ResetPassword({ student, name }: { student: string; name: string }) {
+  const [open, setOpen] = useState(false);
   const { form, submit, busy } = useActionForm({
     schema: resetPasswordSchema,
     defaults: { password: "" },
     action: (data) => resetStudentPassword(student, data),
-    onDone: (_, message) => { toast.success(message); form.reset(); },
+    onDone: (_, message) => { toast.success(message); form.reset(); setOpen(false); },
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-4">
-        <TextField name="password" label="New password" autoComplete="off" hint="At least 8 characters" required />
-        <Button type="submit" disabled={busy} className="w-fit">{busy ? "Saving…" : "Set password"}</Button>
-      </form>
-    </FormProvider>
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) form.reset(); }}>
+      <DialogTrigger asChild><Button type="button" variant="outline" className="w-full"><KeyRound /> Reset password</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Reset password</DialogTitle><DialogDescription>The old password for {name} stops working. Share the new one with them yourself, because it is not emailed.</DialogDescription></DialogHeader>
+        <FormProvider {...form}>
+          <form onSubmit={submit} noValidate className="grid gap-4">
+            <TextField name="password" label="New password" autoComplete="off" hint="At least 8 characters" required />
+            <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Set password"}</Button>
+          </form>
+        </FormProvider>
+      </DialogContent>
+    </Dialog>
   );
 }
