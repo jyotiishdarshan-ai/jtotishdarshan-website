@@ -68,6 +68,8 @@ To take payment online with Razorpay:
 3. Turn on automatic capture in Razorpay.
 4. In the admin panel, open **Settings, Payments** and choose Razorpay.
 
+To let students pay month by month, open the course in the admin panel, turn on **Monthly payment**, set the number of months and the price of one month, then choose a month for each chapter. Students can still pay the full price once. A student sees only the months paid for, whichever way payment is taken. For cash or WhatsApp payments, open more months under **Students**.
+
 Students are enrolled when the payment signature is verified. The webhook covers buyers who close the tab too early.
 
 ## Backup and restore

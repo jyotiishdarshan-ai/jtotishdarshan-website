@@ -63,7 +63,7 @@ const lessonSchema = new Schema(
   { _id: false },
 );
 const moduleSchema = new Schema(
-  { key: { type: String, required: true }, title: { type: String, required: true, trim: true }, lessons: { type: [lessonSchema], default: [] } },
+  { key: { type: String, required: true }, title: { type: String, required: true, trim: true }, month: { type: Number, default: 1, min: 1 }, lessons: { type: [lessonSchema], default: [] } },
   { _id: false },
 );
 const courseSchema = build({
@@ -75,6 +75,9 @@ const courseSchema = build({
   banner: media,
   price: { type: Number, required: true, min: 0 },
   discountPrice: { type: Number, default: null, min: 0 },
+  monthlyPlan: { type: Boolean, default: false },
+  months: { type: Number, default: 6, min: 2 },
+  monthlyPrice: { type: Number, default: 0, min: 0 },
   currency: { type: String, enum: CURRENCIES, default: "INR" },
   level: { type: String, enum: LEVELS, default: "Beginner" },
   language: { type: String, enum: LANGUAGES, default: "Hindi" },
@@ -244,6 +247,8 @@ export interface EnrollmentDoc {
   status: "active" | "cancelled";
   source: "manual" | "razorpay" | "upi" | "free";
   payment: Id | null;
+  /** Months opened so far on a monthly plan. Null, or missing on older records, means the whole course. */
+  paidMonths?: number | null;
   completedLessons: string[];
   lastLesson: string;
   createdAt: Date;
@@ -254,6 +259,7 @@ const enrollmentSchema = build({
   status: { type: String, enum: ["active", "cancelled"], default: "active" },
   source: { type: String, enum: ["manual", "razorpay", "upi", "free"], default: "manual" },
   payment: ref("Payment"),
+  paidMonths: { type: Number, default: null, min: 0 },
   completedLessons: { type: [String], default: [] },
   lastLesson: str,
 });
@@ -272,6 +278,9 @@ export interface PaymentDoc {
   currency: string;
   orderId: string;
   paymentId: string;
+  /** The months this pays for. Null for the whole course. */
+  fromMonth?: number | null;
+  toMonth?: number | null;
   status: "created" | "paid";
 }
 const paymentSchema = build({
@@ -283,6 +292,8 @@ const paymentSchema = build({
   currency: { type: String, required: true },
   orderId: { type: String, required: true, unique: true },
   paymentId: str,
+  fromMonth: { type: Number, default: null },
+  toMonth: { type: Number, default: null },
   status: { type: String, enum: ["created", "paid"], default: "created" },
 });
 export const Payment = model<PaymentDoc>("Payment", paymentSchema);
@@ -300,6 +311,9 @@ export interface PaymentProofDoc {
   /** Whole currency units, as shown to the student. */
   amount: number;
   currency: string;
+  /** The months this pays for. Null for the whole course. */
+  fromMonth?: number | null;
+  toMonth?: number | null;
   /** The screenshot's id when the student typed no number. Show it through typedUtr() only. */
   utr: string;
   /** Private picture of the payment. Missing on payments sent before screenshots were asked for. */
@@ -319,6 +333,8 @@ const paymentProofSchema = build({
   phone: str,
   amount: { type: Number, required: true },
   currency: { type: String, required: true },
+  fromMonth: { type: Number, default: null },
+  toMonth: { type: Number, default: null },
   utr: { type: String, required: true },
   screenshot: media,
   status: { type: String, enum: PROOF_STATUS, default: "pending" },

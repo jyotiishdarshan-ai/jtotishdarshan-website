@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner";
-import { createStudent, enrollStudent, resetStudentPassword, setStudentActive, unenrollStudent } from "@/actions/admin/people";
+import { createStudent, enrollStudent, resetStudentPassword, setOpenMonths, setStudentActive, unenrollStudent } from "@/actions/admin/people";
 import { TextField, type Option } from "@/components/forms/fields";
 import { useActionForm } from "@/components/forms/use-action-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { resetPasswordSchema, studentSchema } from "@/lib/validations/forms";
+import { monthsLabel, type PaidMonths } from "@/lib/month-plan";
 import { Confirm } from "./confirm";
 import { useRun } from "./use-run";
 
@@ -43,17 +44,41 @@ export function AddStudent() {
   );
 }
 
-export function EnrollIn({ student, courses }: { student: string; courses: Option[] }) {
+const FULL = "full";
+const toMonths = (value: string): PaidMonths => (value === FULL ? null : Number(value));
+
+function MonthSelect({ label, value, months, disabled, onChange }: { label: string; value: PaidMonths; months: number; disabled?: boolean; onChange: (value: PaidMonths) => void }) {
+  return (
+    <Select value={value === null ? FULL : String(value)} disabled={disabled} onValueChange={(v) => onChange(toMonths(v))}>
+      <SelectTrigger aria-label={label} className="w-full sm:w-44"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value={FULL}>Full course</SelectItem>
+        {Array.from({ length: Math.max(months, value ?? 0) }, (_, i) => i + 1).map((n) => <SelectItem key={n} value={String(n)}>{monthsLabel(1, n)}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** Opens or closes months by hand, such as after a cash payment. */
+export function OpenMonths({ enrollment, course, paid, months }: { enrollment: string; course: string; paid: PaidMonths; months: number }) {
+  const { busy, run } = useRun();
+  return <MonthSelect label={`Months open in ${course}`} value={paid} months={months} disabled={busy} onChange={(v) => run(() => setOpenMonths(enrollment, v))} />;
+}
+
+export function EnrollIn({ student, courses }: { student: string; courses: (Option & { /** 0 without a monthly plan. */ months: number })[] }) {
   const [course, setCourse] = useState("");
+  const [open, setOpen] = useState<PaidMonths>(null);
+  const months = courses.find((c) => c.value === course)?.months ?? 0;
   const { busy, run } = useRun();
   if (!courses.length) return <p className="text-muted-foreground">Already enrolled in every course.</p>;
   return (
     <div className="flex flex-wrap gap-2">
-      <Select value={course} onValueChange={setCourse}>
+      <Select value={course} onValueChange={(v) => { setCourse(v); setOpen(null); }}>
         <SelectTrigger aria-label="Course" className="w-full sm:w-80"><SelectValue placeholder="Choose a course" /></SelectTrigger>
         <SelectContent>{courses.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
       </Select>
-      <Button type="button" disabled={!course || busy} onClick={() => run(() => enrollStudent(student, course), () => setCourse(""))}>Enroll</Button>
+      {months > 0 && <MonthSelect label="Months to open" value={open} months={months} onChange={setOpen} />}
+      <Button type="button" disabled={!course || busy} onClick={() => run(() => enrollStudent(student, course, open), () => setCourse(""))}>Enroll</Button>
     </div>
   );
 }

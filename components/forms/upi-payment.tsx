@@ -17,7 +17,7 @@ import { TextField } from "./fields";
 import { ScreenshotField } from "./screenshot-field";
 import { useActionForm } from "./use-action-form";
 
-type Props = { courseId: string; price: string; qr: Media | null; upiId: string; upiName: string; canAttach: boolean };
+type Props = { courseId: string; /** Months to pay for. Null for the whole course. */ months: number | null; price: string; qr: Media | null; upiId: string; upiName: string; canAttach: boolean };
 
 function CopyUpiId({ upiId }: { upiId: string }) {
   const [copied, setCopied] = useState(false);
@@ -52,7 +52,7 @@ const Step = ({ number, title, children }: { number: number; title: string; chil
 const downloadUrl = (url: string) => url.replace("/image/upload/", "/image/upload/fl_attachment/");
 
 /** Pay by QR code or UPI ID, then send a screenshot, and the UTR if known, for the admin to verify. */
-export function UpiPayment({ courseId, price, qr, upiId, upiName, canAttach }: Props) {
+export function UpiPayment({ courseId, months, price, qr, upiId, upiName, canAttach }: Props) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [missing, setMissing] = useState(false);
@@ -72,7 +72,7 @@ export function UpiPayment({ courseId, price, qr, upiId, upiName, canAttach }: P
       }
       setSent({ file, id: screenshot });
     }
-    return submitPaymentProof(courseId, { utr, screenshot });
+    return submitPaymentProof(courseId, { utr, screenshot }, months);
   }
 
   const { form, submit, busy } = useActionForm({

@@ -1,8 +1,9 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { connectDB } from "@/lib/db";
+import { openCourse } from "@/lib/enrollment";
 import type { SiteSettings } from "@/lib/validations/settings";
-import { Booking, Enrollment, Payment } from "@/models";
+import { Booking, Payment } from "@/models";
 
 const keyId = () => process.env.RAZORPAY_KEY_ID ?? "";
 const keySecret = () => process.env.RAZORPAY_KEY_SECRET ?? "";
@@ -48,11 +49,7 @@ export async function fulfilOrder(orderId: string, paymentId: string) {
   const payment = await Payment.findOne({ orderId }).lean();
   if (!payment || payment.status === "paid") return payment;
   if (payment.purpose === "course")
-    await Enrollment.updateOne(
-      { user: payment.user, course: payment.course },
-      { $set: { status: "active", source: "razorpay", payment: payment._id } },
-      { upsert: true },
-    );
+    await openCourse({ user: payment.user, course: payment.course, source: "razorpay", payment: payment._id, toMonth: payment.toMonth ?? null });
   else await Booking.updateOne({ _id: payment.booking }, { $set: { paymentStatus: "paid" } });
   // Last, so a failure above is retried by the next call.
   await Payment.updateOne({ orderId }, { $set: { status: "paid", paymentId } });

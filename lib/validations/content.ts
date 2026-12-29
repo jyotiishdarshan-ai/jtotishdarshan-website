@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { CURRENCIES, LANGUAGES, LEVELS, MODES, SERVICE_ICONS } from "@/lib/course-options";
+import { finalPrice } from "@/lib/format";
+import { MAX_MONTHS } from "@/lib/month-plan";
 import {
   faqItemSchema, hrefSchema, htmlSchema, httpUrlSchema, mediaSchema, optionalRef, seoSchema, slugSchema, stringList,
 } from "./common";
@@ -27,6 +29,8 @@ export type Lesson = z.infer<typeof lessonSchema>;
 export const moduleSchema = z.object({
   key: z.string().min(1).max(60),
   title: z.string().trim().min(1, "Name this module").max(200),
+  /** Which month of a monthly plan opens this chapter. */
+  month: z.number().int().min(1).max(MAX_MONTHS).default(1),
   lessons: z.array(lessonSchema).max(200),
 });
 export type CourseModule = z.infer<typeof moduleSchema>;
@@ -41,6 +45,9 @@ export const courseSchema = z
     banner: mediaSchema.nullable(),
     price,
     discountPrice: price.nullable(),
+    monthlyPlan: z.boolean().default(false),
+    months: z.number({ error: "Enter a number" }).int("Use a whole number").min(2, "Use at least 2 months").max(MAX_MONTHS, `Use at most ${MAX_MONTHS} months`).default(6),
+    monthlyPrice: price.default(0),
     currency: z.enum(CURRENCIES),
     level: z.enum(LEVELS),
     language: z.enum(LANGUAGES),
@@ -67,6 +74,13 @@ export const courseSchema = z
       ctx.addIssue({ code: "custom", path: ["discountPrice"], message: "Must be lower than the full price" });
     if (c.status === "published" && !c.shortDescription)
       ctx.addIssue({ code: "custom", path: ["shortDescription"], message: "Needed before publishing" });
+    if (c.monthlyPlan) {
+      if (!finalPrice(c)) ctx.addIssue({ code: "custom", path: ["price"], message: "Set the price of the whole course, or turn off monthly payment" });
+      if (!c.monthlyPrice) ctx.addIssue({ code: "custom", path: ["monthlyPrice"], message: "Set the price of one month" });
+      c.modules.forEach((m, i) => {
+        if (m.month > c.months) ctx.addIssue({ code: "custom", path: ["modules", i, "month"], message: `The course has ${c.months} months. Choose another month` });
+      });
+    }
   });
 export type CourseInput = z.infer<typeof courseSchema>;
 

@@ -8,19 +8,19 @@ import { startEnrollment } from "@/actions/learning";
 import { Button } from "@/components/ui/button";
 import { payWithRazorpay } from "@/lib/razorpay-client";
 
-export function EnrollButton({ courseId, slug, label }: { courseId: string; slug: string; label: string }) {
+export function EnrollButton({ courseId, slug, label, months = null }: { courseId: string; slug: string; label: string; /** Months to pay for. Null for the whole course. */ months?: number | null }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const enroll = () =>
     start(async () => {
-      const result = await startEnrollment(courseId);
+      const result = await startEnrollment(courseId, months);
       if (!result.ok) return void toast.error(result.error);
       if (result.data.checkout) {
         const payment = await payWithRazorpay(result.data.checkout);
         if (!payment.ok) return void toast.error(payment.error);
         if (payment.data === "closed") return void toast("Payment was not completed. You can try again any time.");
       }
-      toast.success("You are enrolled. Welcome!");
+      toast.success(months ? "Payment received. Your lessons are open." : "You are enrolled. Welcome!");
       router.push(`/learn/${slug}`);
     });
   return (

@@ -21,9 +21,13 @@ type Props = {
 };
 
 /** What the student sees and does next in a course. */
-function courseState({ slug, total, done, next }: MyCourse) {
+function courseState({ slug, total, done, next, months }: MyCourse) {
   const href = next ? `/learn/${slug}?lesson=${encodeURIComponent(next.key)}` : `/learn/${slug}`;
   if (!total) return { status: "Lessons coming soon", action: "Open course", href };
+  if (!next && months) {
+    const status = `Month ${months.paid} of ${months.total} done`;
+    return months.canPay ? { status, action: `Open month ${months.paid + 1}`, href: `/courses/${slug}/enroll` } : { status, action: "Revise lessons", href };
+  }
   if (!next) return { status: "Completed", action: "Revise lessons", href };
   return done ? { status: "In progress", action: "Continue", href } : { status: "Not started", action: "Start course", href };
 }
@@ -47,6 +51,17 @@ function CourseProgress({ course, className }: { course: MyCourse; className?: s
   );
 }
 
+/** Links above the card's own link, so it can be pressed separately. */
+function OpenMonths({ course: { slug, title, months, next }, className }: { course: MyCourse; className?: string }) {
+  if (!months) return null;
+  return (
+    <p className={cn("text-sm text-muted-foreground", className)}>
+      {months.paid} of {months.total} months open
+      {months.canPay && next && <Link href={`/courses/${slug}/enroll`} className="relative z-10 ml-2 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 dark:text-gold-text">Open more<span className="sr-only"> months of {title}</span></Link>}
+    </p>
+  );
+}
+
 /** The one course to carry on with, so the next lesson is a single tap away. */
 function FeaturedCourse({ course }: { course: MyCourse }) {
   const { status, action, href } = courseState(course);
@@ -57,6 +72,7 @@ function FeaturedCourse({ course }: { course: MyCourse }) {
         <p className="text-sm font-medium text-gold-text">{status}</p>
         <h2 className="mt-1 text-2xl leading-tight md:text-3xl">{course.title}</h2>
         {course.next && <p className="mt-3 text-muted-foreground">{course.done ? "Next lesson" : "First lesson"}: <span className="font-medium text-foreground">{course.next.title}</span></p>}
+        {course.months && <OpenMonths course={course} className="mt-1" />}
         <CourseProgress course={course} className="mt-6" />
         <Button asChild variant="cta" size="lg" className="mt-6 w-full sm:w-fit">
           <Link href={href}>{course.next && <Play aria-hidden="true" />}{action}<span className="sr-only">: {course.title}</span></Link>
@@ -68,7 +84,7 @@ function FeaturedCourse({ course }: { course: MyCourse }) {
 
 function SmallCourse({ course }: { course: MyCourse }) {
   const { status, action, href } = courseState(course);
-  const complete = course.total > 0 && !course.next;
+  const complete = course.total > 0 && !course.next && !course.months;
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card transition hover:border-gold/60 hover:shadow-lg">
       <div className="relative aspect-[16/9] overflow-hidden bg-deep">
@@ -82,6 +98,7 @@ function SmallCourse({ course }: { course: MyCourse }) {
           <Link href={href} className="outline-none after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset">{course.title}</Link>
         </h3>
         {course.next && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{course.done ? "Next" : "First"}: {course.next.title}</p>}
+        {course.months && <OpenMonths course={course} className="mt-1" />}
         <CourseProgress course={course} className="mt-auto pt-5" />
         {/* The title is the real link and covers the whole card. */}
         <span aria-hidden="true" className="mt-4 inline-flex items-center gap-1.5 border-t pt-4 text-sm font-semibold text-primary dark:text-gold-text">

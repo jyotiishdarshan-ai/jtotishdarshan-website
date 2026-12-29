@@ -6,41 +6,55 @@ import { done, fail, parseInput } from "@/lib/action";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { getSettings } from "@/lib/data";
 import { connectDB } from "@/lib/db";
-import { finalPrice, youtubeId } from "@/lib/format";
+import { openCourse } from "@/lib/enrollment";
+import { youtubeId } from "@/lib/format";
+import { isMonthOpen, monthOf, monthsLabel, monthsLeft, quote } from "@/lib/month-plan";
 import { readScreenshot, signScreenshot } from "@/lib/payment-screenshot";
 import { upiReady } from "@/lib/upi";
 import { allowRequest } from "@/lib/rate-limit";
 import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
 import { getCurrentStudent, getCurrentUser } from "@/lib/session";
+import { getPaidMonths } from "@/lib/student";
 import { objectIdSchema } from "@/lib/validations/common";
 import { paymentProofSchema, reviewSchema } from "@/lib/validations/forms";
 import { Course, Enrollment, Payment, PaymentProof, Testimonial } from "@/models";
 import type { ActionResult, Checkout } from "@/types";
 
+const COURSE_PRICE = "title price discountPrice monthlyPlan months monthlyPrice currency";
+type PricedCourse = Parameters<typeof quote>[0] & { _id: unknown };
+
+/** The price of what the student chose, always worked out from the database. `months` is null for the whole course. */
+async function quoteFor(userId: string, course: PricedCourse, months: number | null) {
+  const paid = await getPaidMonths(userId, String(course._id));
+  if (paid === null || (paid !== undefined && !monthsLeft(course, paid))) return fail("You are already enrolled. Open it from My Courses.");
+  const price = quote(course, paid ?? 0, months);
+  return price ? done(price) : fail("This choice is no longer available. Refresh the page and choose again.");
+}
+
 /** Free courses enroll straight away. Paid ones return a Razorpay order; payment then creates the enrollment. */
-export async function startEnrollment(courseId: string): Promise<ActionResult<{ checkout: Checkout | null }>> {
+export async function startEnrollment(courseId: string, months: number | null = null): Promise<ActionResult<{ checkout: Checkout | null }>> {
   const user = await getCurrentStudent();
   if (!user) return fail("Please log in to enroll.");
   if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
   try {
     if (!(await allowRequest("enroll", user.id, 15, 600))) return fail("Too many attempts. Please wait ten minutes.");
-    const course = await Course.findOne({ _id: courseId, status: "published" }).select("title price discountPrice currency").lean();
+    const course = await Course.findOne({ _id: courseId, status: "published" }).select(COURSE_PRICE).lean();
     if (!course) return fail("This course is not open for enrollment.");
-    if (await Enrollment.exists({ user: user.id, course: courseId, status: "active" })) return fail("You are already enrolled. Open it from My Courses.");
-
-    const price = finalPrice(course);
+    const quoted = await quoteFor(user.id, course, months);
+    if (!quoted.ok) return quoted;
+    const { amount: price, fromMonth, toMonth } = quoted.data;
     if (price === 0) {
-      await Enrollment.updateOne({ user: user.id, course: courseId }, { $set: { status: "active", source: "free" } }, { upsert: true });
+      await openCourse({ user: user.id, course: courseId, source: "free", toMonth: null });
       return done({ checkout: null });
     }
     const settings = await getSettings();
     if (!onlinePaymentReady(settings.payments.mode)) return fail("Online payment is not available. Please message us to enroll.");
     const order = await createRazorpayOrder(Math.round(price * 100), course.currency, `course_${Date.now()}`);
-    await Payment.create({ purpose: "course", user: user.id, course: courseId, amount: order.amount, currency: order.currency, orderId: order.id });
+    await Payment.create({ purpose: "course", user: user.id, course: courseId, amount: order.amount, currency: order.currency, orderId: order.id, fromMonth, toMonth });
     return done({
       checkout: {
         keyId: razorpayKeyId(), orderId: order.id, amount: order.amount, currency: order.currency, name: settings.general.siteName,
-        description: course.title, prefill: { name: user.name, email: user.email, contact: user.phone },
+        description: [course.title, monthsLabel(fromMonth, toMonth)].filter(Boolean).join(", "), prefill: { name: user.name, email: user.email, contact: user.phone },
       },
     });
   } catch (error) {
@@ -64,7 +78,7 @@ export async function startScreenshotUpload(): Promise<ActionResult<{ url: strin
 }
 
 /** Saves the screenshot of a UPI payment, and its UTR if given, for the admin to verify. The course opens only when the admin approves it. */
-export async function submitPaymentProof(courseId: string, input: unknown): Promise<ActionResult> {
+export async function submitPaymentProof(courseId: string, input: unknown, months: number | null = null): Promise<ActionResult> {
   const user = await getCurrentStudent();
   if (!user) return fail("Please log in again.");
   if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
@@ -72,10 +86,11 @@ export async function submitPaymentProof(courseId: string, input: unknown): Prom
   if (!parsed.ok) return parsed;
   try {
     if (!(await allowRequest("payment-proof", user.id, 10, 3600))) return fail("Too many attempts. Please wait an hour, or message us.");
-    const [course, { payments }] = await Promise.all([Course.findOne({ _id: courseId, status: "published" }).select("title price discountPrice currency").lean(), getSettings()]);
+    const [course, { payments }] = await Promise.all([Course.findOne({ _id: courseId, status: "published" }).select(COURSE_PRICE).lean(), getSettings()]);
     if (!course) return fail("This course is not open for enrollment.");
     if (!upiReady(payments, course.currency)) return fail("UPI payment is not available right now. If you have already paid, please message us.");
-    if (await Enrollment.exists({ user: user.id, course: courseId, status: "active" })) return fail("You are already enrolled. Open it from My Courses.");
+    const quoted = await quoteFor(user.id, course, months);
+    if (!quoted.ok) return quoted;
     const { utr, screenshot } = parsed.data;
     const picture = screenshot ? await readScreenshot(user.id, screenshot).catch(() => null) : null;
     if (screenshot && !picture) return fail("We could not use this screenshot. Please choose it again.");
@@ -86,7 +101,7 @@ export async function submitPaymentProof(courseId: string, input: unknown): Prom
     // The price always comes from the database, never from the browser.
     await PaymentProof.create({
       user: user.id, course: courseId, courseTitle: course.title, name: user.name, email: user.email, phone: user.phone,
-      amount: finalPrice(course), currency: course.currency, utr: reference, screenshot: picture,
+      ...quoted.data, currency: course.currency, utr: reference, screenshot: picture,
     });
     return done(undefined);
   } catch (error) {
@@ -107,8 +122,12 @@ export async function markLesson(courseId: string, lessonKey: string, complete: 
   if (!user) return fail("Please log in again.");
   if (!objectIdSchema.safeParse(courseId).success) return fail("This course was not found.");
   const key = String(lessonKey);
-  const course = await Course.findById(courseId).select("modules.lessons.key").lean();
-  if (!course?.modules.some((m) => m.lessons.some((l) => l.key === key))) return fail("This lesson is no longer part of the course.");
+  const course = await Course.findById(courseId).select("modules.month modules.lessons.key").lean();
+  const section = course?.modules.find((m) => m.lessons.some((l) => l.key === key));
+  if (!section) return fail("This lesson is no longer part of the course.");
+  const paid = await getPaidMonths(user.id, courseId);
+  if (paid === undefined) return fail("You are not enrolled in this course.");
+  if (!isMonthOpen(monthOf(section), paid)) return fail("This lesson opens when you pay for its month.");
   const result = await Enrollment.updateOne(
     { user: user.id, course: courseId, status: "active" },
     complete ? { $addToSet: { completedLessons: key }, $set: { lastLesson: key } } : { $pull: { completedLessons: key }, $set: { lastLesson: key } },
@@ -128,15 +147,15 @@ export async function getLessonVideo(courseSlug: string, lessonKey: string): Pro
   const key = String(lessonKey);
   try {
     await connectDB();
-    const course = await Course.findOne({ slug }).select("status modules.lessons.key modules.lessons.isPreview modules.lessons.videoSource modules.lessons.videoUrl").lean();
-    const lesson = course?.modules.flatMap((m) => m.lessons).find((l) => l.key === key);
-    if (!course || !lesson || lesson.videoSource !== "link") return fail("This video was not found.");
+    const course = await Course.findOne({ slug }).select("status modules.month modules.lessons.key modules.lessons.isPreview modules.lessons.videoSource modules.lessons.videoUrl").lean();
+    const section = course?.modules.find((m) => m.lessons.some((l) => l.key === key));
+    const lesson = section?.lessons.find((l) => l.key === key);
+    if (!course || !section || !lesson || lesson.videoSource !== "link") return fail("This video was not found.");
     const user = await getCurrentUser();
-    const allowed =
-      (lesson.isPreview && course.status === "published") ||
-      user?.role === "admin" ||
-      (user ? Boolean(await Enrollment.exists({ user: user.id, course: course._id, status: "active" })) : false);
-    if (!allowed) return fail(user ? "Please enroll to watch this lesson." : "Please log in to watch this lesson.");
+    const free = (lesson.isPreview && course.status === "published") || user?.role === "admin";
+    const paid = user && !free ? await getPaidMonths(user.id, String(course._id)) : undefined;
+    if (!free && paid !== undefined && !isMonthOpen(monthOf(section), paid)) return fail("This lesson opens when you pay for its month.");
+    if (!free && paid === undefined) return fail(user ? "Please enroll to watch this lesson." : "Please log in to watch this lesson.");
     const id = youtubeId(lesson.videoUrl);
     if (!id) return fail("This video cannot be played.");
     const pad = randomBytes(16);

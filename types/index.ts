@@ -18,7 +18,7 @@ export type CategoryRef = { _id: string; name: string; slug: string };
 export type CourseCard = Pick<
   Course,
   | "_id" | "title" | "slug" | "shortDescription" | "thumbnail" | "price" | "discountPrice" | "currency" | "level"
-  | "language" | "mode" | "duration" | "tags" | "featured"
+  | "language" | "mode" | "duration" | "tags" | "featured" | "monthlyPlan" | "months" | "monthlyPrice"
 > & { category: CategoryRef | null; lessonCount: number };
 
 export type PostCard = Pick<BlogPost, "_id" | "title" | "slug" | "excerpt" | "cover" | "tags" | "author" | "publishedAt"> & {

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Circle, CircleCheck, ListVideo } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Circle, CircleCheck, ListVideo, Lock } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LessonActions } from "@/components/forms/lesson-actions";
@@ -7,12 +7,18 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { LessonContent } from "@/components/shared/lesson-content";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { formatMinutes, plural } from "@/lib/format";
+import { formatMinutes, formatPrice, plural } from "@/lib/format";
+import { monthOf } from "@/lib/month-plan";
+import type { LockedMonth } from "@/lib/student";
 import type { CourseModule } from "@/lib/validations/content";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  course: { _id: string; slug: string; title: string; modules: CourseModule[] };
+  course: { _id: string; slug: string; title: string; modules: CourseModule[]; monthlyPlan?: boolean };
+  /** Months not paid for yet: titles only. */
+  locked: LockedMonth[];
+  /** The month to pay for next, or null when everything is open. */
+  nextMonth: { month: number; price: number; currency: string; canPay: boolean } | null;
   completed: string[];
   done: number;
   total: number;
@@ -24,7 +30,19 @@ type Props = {
 
 const summary = "flex list-none items-center gap-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
 
-export function LessonView({ course, completed, done, total, percent, wanted, watermark }: Props) {
+function OpenNextMonth({ slug, next, className }: { slug: string; next: NonNullable<Props["nextMonth"]>; className?: string }) {
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gold/60 bg-card p-5", className)}>
+      <div>
+        <p className="font-medium">Month {next.month} is not open yet</p>
+        <p className="mt-0.5 text-muted-foreground">{next.canPay ? `Pay ${formatPrice(next.price, next.currency)} to open its lessons.` : "Please message us to open it."}</p>
+      </div>
+      {next.canPay && <Button asChild variant="cta"><Link href={`/courses/${slug}/enroll`}>Open month {next.month}</Link></Button>}
+    </div>
+  );
+}
+
+export function LessonView({ course, locked, nextMonth, completed, done, total, percent, wanted, watermark }: Props) {
   const lessons = course.modules.flatMap((m) => m.lessons);
   const index = Math.max(0, ...wanted.map((key) => lessons.findIndex((l) => l.key === key)).filter((i) => i >= 0).slice(0, 1));
   const lesson = lessons[index];
@@ -39,6 +57,7 @@ export function LessonView({ course, completed, done, total, percent, wanted, wa
         <details key={m.key} open={m === section} className="group/module border-t pt-1 first:border-t-0 first:pt-0">
           <summary className={cn(summary, "min-h-12 px-3 py-2 hover:bg-muted")}>
             <span className="min-w-0 flex-1">
+              {course.monthlyPlan && <span className="block text-xs font-medium text-gold-text">Month {monthOf(m)}</span>}
               <span className="block font-heading text-lg leading-snug font-semibold">{m.title}</span>
               <span className="text-xs text-muted-foreground">{m.lessons.filter((l) => completed.includes(l.key)).length} of {plural(m.lessons.length, "lesson")} done</span>
             </span>
@@ -61,6 +80,25 @@ export function LessonView({ course, completed, done, total, percent, wanted, wa
           </ul>
         </details>
       ))}
+      {locked.map(({ month, modules }) => (
+        <details key={month} className="group/module border-t pt-1">
+          <summary className={cn(summary, "min-h-12 px-3 py-2 hover:bg-muted")}>
+            <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-heading text-lg leading-snug font-semibold">Month {month}</span>
+              <span className="text-xs text-muted-foreground">Not open yet, {plural(modules.reduce((n, m) => n + m.lessons.length, 0), "lesson")}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/module:rotate-180" aria-hidden="true" />
+          </summary>
+          {modules.map((m) => (
+            <div key={m.key} className="px-3 py-2 text-muted-foreground">
+              <p className="text-sm font-medium">{m.title}</p>
+              <ul className="mt-1 text-sm">{m.lessons.map((l) => <li key={l.key} className="flex gap-3 py-1"><span className="min-w-0 flex-1">{l.title}</span><span className="shrink-0 text-xs">{formatMinutes(l.durationMinutes)}</span></li>)}</ul>
+            </div>
+          ))}
+        </details>
+      ))}
+      {nextMonth?.canPay && <Button asChild variant="outline" className="mt-3 w-full"><Link href={`/courses/${course.slug}/enroll`}>Open month {nextMonth.month}</Link></Button>}
     </nav>
   );
 
@@ -105,7 +143,8 @@ export function LessonView({ course, completed, done, total, percent, wanted, wa
                 </div>
               )}
             </div>
-            {done === total && (
+            {nextMonth && !next && <OpenNextMonth slug={course.slug} next={nextMonth} className="mt-8" />}
+            {done === total && !nextMonth && (
               <div className="mt-8 flex items-start gap-4 rounded-xl border border-gold/60 bg-card p-5">
                 <CircleCheck className="mt-0.5 size-6 shrink-0 text-gold-text" aria-hidden="true" />
                 <div><p className="font-medium">You have finished every lesson in this course.</p><p className="mt-0.5 text-muted-foreground">You can come back and revise them here.</p></div>
@@ -121,6 +160,7 @@ export function LessonView({ course, completed, done, total, percent, wanted, wa
       ) : (
         <div className="wrap py-10 pb-20">
           <EmptyState title="Lessons are coming soon" text="We are adding lessons to this course. Please check back soon."><Button asChild variant="outline"><Link href="/learn">Back to My courses</Link></Button></EmptyState>
+          {nextMonth && <OpenNextMonth slug={course.slug} next={nextMonth} className="mt-8" />}
         </div>
       )}
     </>

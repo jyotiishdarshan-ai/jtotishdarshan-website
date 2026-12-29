@@ -115,13 +115,13 @@ export function NumberField({ name, label, hint, required, className, nullable, 
 export type Option = { value: string; label: string };
 const NONE = "__none";
 
-export function SelectField({ name, label, hint, required, className, options, placeholder = "Choose one", emptyLabel, emptyValue = null }: Base & { options: readonly (Option | string)[]; placeholder?: string; emptyLabel?: string; emptyValue?: null | "" }) {
+export function SelectField({ name, label, hint, required, className, options, placeholder = "Choose one", emptyLabel, emptyValue = null, numeric }: Base & { options: readonly (Option | string)[]; placeholder?: string; emptyLabel?: string; emptyValue?: null | ""; /** Stores a number instead of text. */ numeric?: boolean }) {
   const id = useId();
   const { field, error } = useField(name);
   const items = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
   return (
     <FieldShell {...{ id, label, hint, required, className }} error={error?.message}>
-      <Select value={field.value || (emptyLabel ? NONE : "")} onValueChange={(v) => field.onChange(v === NONE ? emptyValue : v)}>
+      <Select value={String(field.value || (emptyLabel ? NONE : ""))} onValueChange={(v) => field.onChange(v === NONE ? emptyValue : numeric ? Number(v) : v)}>
         <SelectTrigger id={id} ref={field.ref} onBlur={field.onBlur} {...aria(id, hint, error, required)}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
