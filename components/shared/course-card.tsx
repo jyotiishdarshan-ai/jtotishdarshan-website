@@ -19,7 +19,7 @@ export function CourseCard({ course, headingLevel: Heading = "h3", wide = false 
   ].filter((f) => f.text);
 
   return (
-    <article className={cn("group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card transition hover:border-gold/60 hover:shadow-lg", wide && "md:flex-row")}>
+    <article className={cn("group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card transition duration-300 hover:border-gold/60 hover:shadow-lg motion-safe:hover:-translate-y-1", wide && "md:flex-row")}>
       <div className={cn("relative aspect-[16/10] shrink-0 overflow-hidden bg-deep", wide && "md:aspect-auto md:min-h-80 md:w-[45%]")}>
         {course.thumbnail ? (
           <MediaImage

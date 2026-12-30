@@ -97,6 +97,94 @@
   }
 }
 
+/* Effects. They only run for people who have not asked for less motion, and where a browser lacks
+   scroll-driven animations the content is simply there. Nothing depends on JavaScript. */
+@keyframes scroll-in { from { opacity: 0; translate: 0 2rem; } }
+@keyframes page-in { from { opacity: 0; translate: 0 2.5rem; } }
+@keyframes dial-in { from { opacity: 0; scale: 0.8; rotate: -25deg; } }
+@keyframes twinkle { 50% { opacity: 0.15; scale: 0.7; } }
+@keyframes header-shadow { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.55); } }
+@keyframes reading { from { scale: 0 1; } to { scale: 1 1; } }
+
+/* Lifts an element in when the page opens and, further down, while it scrolls into view.
+   `scroll-in` comes last, so it decides until the element has fully entered the window. */
+@utility reveal {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    animation: page-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0.2s) backwards;
+    @supports (animation-timeline: view()) {
+      animation:
+        page-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0.2s) backwards,
+        scroll-in cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: auto, view();
+      animation-range: normal, entry var(--reveal-from, 0rem) entry calc(var(--reveal-from, 0rem) + 14rem);
+      /* Something reached with the keyboard is always fully visible. */
+      &:focus-within { animation-name: page-in, none; }
+    }
+  }
+}
+/* The same for each child of a list, one shortly after the other in a row. */
+@utility reveal-items {
+  & > * { @apply reveal; }
+  & > :nth-child(3n + 2) { --reveal-from: 2rem; --enter-delay: 0.32s; }
+  & > :nth-child(3n) { --reveal-from: 4rem; --enter-delay: 0.44s; }
+}
+/* Plays once when the page opens. */
+@utility enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: page-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+/* On <main>: the parts of every page come in one after the other. Parts that arrange their own entrance are left alone. */
+@utility page-enter {
+  & > :not(.reading-bar, :has(.enter)) { @apply enter; animation-delay: 0.15s; }
+}
+@utility dial-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dial-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@utility twinkle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: twinkle 5s ease-in-out infinite;
+  }
+}
+/* The header gets a shadow once the page is scrolled. */
+@utility header-shadow {
+  @supports (animation-timeline: scroll()) {
+    animation: header-shadow linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 6rem;
+  }
+}
+/* How far an article has been read, as a line at the top of the window. */
+@utility reading-bar {
+  display: none;
+  @supports (animation-timeline: scroll()) {
+    display: block;
+    transform-origin: left;
+    animation: reading linear both;
+    animation-timeline: scroll(root);
+  }
+}
+/* A band of light crosses a main button on hover. */
+@utility sheen {
+  position: relative;
+  overflow: clip;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    translate: -110% 0;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover::after { translate: 260% 0; transition: translate 0.7s ease-out; }
+  }
+}
+
 /* Rich text from the editor: lessons, articles, descriptions, legal pages. */
 @layer components {
   .rich-text {

@@ -24,7 +24,7 @@ export function PostGrid({ posts, lead = false }: { posts: Post[]; lead?: boolea
     <div className="grid gap-12">
       {lead && <LeadPost post={posts[0]} />}
       {rest.length > 0 && (
-        <ul className={cn("grid gap-x-6 gap-y-10 sm:grid-cols-2", !(lead && rest.length === 2) && "lg:grid-cols-3")}>
+        <ul className={cn("reveal-items grid gap-x-6 gap-y-10 sm:grid-cols-2", !(lead && rest.length === 2) && "lg:grid-cols-3")}>
           {rest.map((p) => <li key={p._id}><PostCard post={p} /></li>)}
         </ul>
       )}

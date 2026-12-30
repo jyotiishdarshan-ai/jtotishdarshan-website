@@ -14,7 +14,7 @@ export function Stars({ rating }: { rating: number }) {
 export function TestimonialCard({ item }: { item: Testimonial }) {
   const embed = item.kind === "video" && item.videoUrl ? embedUrl(item.videoUrl) : null;
   return (
-    <figure className="flex h-full flex-col rounded-xl border bg-card p-6">
+    <figure className="flex h-full flex-col rounded-xl border bg-card p-6 transition-colors duration-300 hover:border-gold/60">
       {embed && <iframe src={embed} title={`Video from ${item.name}`} loading="lazy" allowFullScreen className="mb-5 aspect-video w-full rounded-lg" />}
       {!embed && item.kind === "video" && item.video && <video src={item.video.url} controls preload="none" aria-label={`Video from ${item.name}`} className="mb-5 aspect-video w-full rounded-lg bg-black" />}
       <Stars rating={item.rating} />

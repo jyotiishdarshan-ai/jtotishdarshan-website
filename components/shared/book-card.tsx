@@ -51,9 +51,9 @@ export function BookCard({ book: b, selling, wide = false }: Props) {
   }[way];
   const content = <>{Icon && <Icon className="size-4.5" aria-hidden="true" />}{label}</>;
   return (
-    <article className={cn("flex h-full flex-col overflow-hidden rounded-xl border bg-card transition hover:border-gold/60 hover:shadow-lg", wide && "md:flex-row")}>
+    <article className={cn("group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition duration-300 hover:border-gold/60 hover:shadow-lg motion-safe:hover:-translate-y-1", wide && "md:flex-row")}>
       <div className={cn("flex h-72 shrink-0 items-center justify-center bg-secondary p-6", wide && "md:h-auto md:min-h-96 md:w-[38%] md:p-10")}>
-        <BookCover book={b} className={cn("[--cover-height:15rem]", wide && "md:[--cover-height:20rem]")} />
+        <BookCover book={b} className={cn("transition-transform duration-500 [--cover-height:15rem] motion-safe:group-hover:-rotate-2 motion-safe:group-hover:scale-103", wide && "md:[--cover-height:20rem]")} />
       </div>
       <div className={cn("flex min-w-0 flex-1 flex-col p-5", wide && "md:justify-center md:p-10")}>
         {b.language && <p className="mb-1 text-sm font-medium text-gold-text">{b.language}</p>}

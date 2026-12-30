@@ -21,8 +21,8 @@ export default async function TestimonialsPage() {
       <PageHeader page="testimonials" />
       <div className="wrap grid gap-14 pb-20">
         {!items.length && <EmptyState title="No testimonials yet" text="Words from clients and students will appear here." />}
-        {videos.length > 0 && <section aria-label="Video testimonials"><ul className="grid gap-6 md:grid-cols-2">{videos.map((t) => <li key={t._id}><TestimonialCard item={t} /></li>)}</ul></section>}
-        {texts.length > 0 && <section aria-label="Written testimonials"><ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{texts.map((t) => <li key={t._id}><TestimonialCard item={t} /></li>)}</ul></section>}
+        {videos.length > 0 && <section aria-label="Video testimonials"><ul className="reveal-items grid gap-6 md:grid-cols-2">{videos.map((t) => <li key={t._id}><TestimonialCard item={t} /></li>)}</ul></section>}
+        {texts.length > 0 && <section aria-label="Written testimonials"><ul className="reveal-items grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{texts.map((t) => <li key={t._id}><TestimonialCard item={t} /></li>)}</ul></section>}
         <div><Button asChild size="lg"><Link href="/book">{labels.book}</Link></Button></div>
       </div>
     </>

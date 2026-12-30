@@ -46,7 +46,7 @@ export function SiteHeader({ general, menu, bookLabel, darkMode }: Props) {
   const sheetMenu = menu.some((item) => (item.href || "/") === "/") ? menu : [{ label: "Home", href: "/" }, ...menu];
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-sm">
+    <header className="header-shadow sticky top-0 z-30 border-b bg-background/95 backdrop-blur-sm">
       <div className="wrap flex h-16 items-center gap-2 lg:h-18 lg:gap-4">
         <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:mr-0" aria-label={`${general.siteName}, home`}>
           {general.logo && <MediaImage media={general.logo} alt="" sizes="160px" eager className="h-10 w-auto max-w-40 object-contain" />}

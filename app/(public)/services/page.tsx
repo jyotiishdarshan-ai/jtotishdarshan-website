@@ -31,13 +31,13 @@ export default async function ServicesPage() {
       <div className="wrap pb-20">
         {services.length ? (
           <>
-            <ul className={cn("grid gap-6 sm:grid-cols-2", services.length === 1 && "max-w-xl sm:grid-cols-1", services.length > 2 && services.length !== 4 && "lg:grid-cols-3")}>
+            <ul className={cn("reveal-items grid gap-6 sm:grid-cols-2", services.length === 1 && "max-w-xl sm:grid-cols-1", services.length > 2 && services.length !== 4 && "lg:grid-cols-3")}>
               {services.map((s) => <li key={s._id}><ServiceCard service={s} bookLabel={labels.book} /></li>)}
             </ul>
             {services.some((s) => s.price !== null) && (
               <section aria-labelledby="how-it-works" className="mt-16 md:mt-20">
                 <h2 id="how-it-works" className="text-3xl md:text-4xl">How a consultation works</h2>
-                <ol className="mt-7 grid gap-7 md:grid-cols-3 md:gap-10">
+                <ol className="reveal-items mt-7 grid gap-7 md:grid-cols-3 md:gap-10">
                   {STEPS.map((step, i) => (
                     <li key={step.title} className="flex gap-4 md:border-t md:border-gold/60 md:pt-6">
                       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-gold font-semibold text-gold-text">{i + 1}</span>
