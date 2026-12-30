@@ -1,17 +1,16 @@
 "use client";
 
 import { Mail, Phone, Trash2 } from "lucide-react";
-import { deleteLead, setBookingPaid, setLeadStatus } from "@/actions/admin/people";
+import { deleteLead, setLeadStatus } from "@/actions/admin/people";
 import { WhatsAppIcon } from "@/components/shared/brand-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Confirm } from "./confirm";
 import { useRun } from "./use-run";
 
 export type Lead = {
-  kind: "enquiry" | "booking";
+  kind: "enquiry";
   id: string;
   title: string;
   name: string;
@@ -23,7 +22,6 @@ export type Lead = {
   details: [label: string, value: string][];
   /** WhatsApp link to the person, when the phone number allows it. */
   whatsapp: string;
-  paid?: boolean;
 };
 
 export function LeadCard({ lead, statuses }: { lead: Lead; statuses: readonly { value: string; label: string }[] }) {
@@ -52,7 +50,6 @@ export function LeadCard({ lead, statuses }: { lead: Lead; statuses: readonly { 
         {lead.whatsapp && <Button asChild size="sm" variant="outline"><a href={lead.whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> WhatsApp</a></Button>}
         {lead.email && <Button asChild size="sm" variant="outline"><a href={`mailto:${lead.email}`}><Mail /> Email</a></Button>}
         <div className="ml-auto flex items-center gap-2">
-          {lead.paid !== undefined && <label className="flex min-h-11 items-center gap-2 text-sm">Paid<Switch checked={lead.paid} disabled={busy} aria-label={`Paid: ${lead.name}`} onCheckedChange={(v) => run(() => setBookingPaid(lead.id, v))} /></label>}
           <Confirm title={`Delete this ${lead.kind}?`} text={`The record from ${lead.name} will be deleted. This cannot be undone.`} action="Delete" onConfirm={() => run(() => deleteLead(lead.kind, lead.id))}>
             <Button type="button" variant="ghost" size="icon" aria-label={`Delete the ${lead.kind} from ${lead.name}`}><Trash2 /></Button>
           </Confirm>

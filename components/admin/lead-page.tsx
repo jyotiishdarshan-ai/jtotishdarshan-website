@@ -3,10 +3,10 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { connectDB } from "@/lib/db";
-import { formatDate, formatPrice, whatsappLink } from "@/lib/format";
+import { formatDate, whatsappLink } from "@/lib/format";
 import { PAGE_SIZE, pageNumber, searchRegex } from "@/lib/paging";
 import { requireAdminPage } from "@/lib/session";
-import { Booking, BOOKING_STATUS, Enquiry, ENQUIRY_STATUS } from "@/models";
+import { Enquiry, ENQUIRY_STATUS } from "@/models";
 import { LeadCard, type Lead } from "./lead-card";
 import { LinkTabs } from "./link-tabs";
 import { PageTitle } from "./page-title";
@@ -21,7 +21,6 @@ export function whatsappTo(phone: string, name: string) {
 }
 const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pairs = (list: [string, string | null | undefined][]) => list.filter((p): p is [string, string] => Boolean(p[1]));
-const day = (v: string) => (v ? formatDate(`${v}T00:00:00Z`) : "");
 
 const ENQUIRY_FROM = { contact: "Contact page", course: "Course enquiry", service: "Service enquiry" };
 
@@ -32,21 +31,9 @@ async function loadEnquiries(filter: object, skip: number): Promise<Lead[]> {
     title: e.subject || ENQUIRY_FROM[e.source], details: pairs([["From", ENQUIRY_FROM[e.source]], ["About", e.reference]]), whatsapp: whatsappTo(e.phone, e.name),
   }));
 }
-async function loadBookings(filter: object, skip: number): Promise<Lead[]> {
-  const rows = await Booking.find(filter).sort({ createdAt: -1 }).skip(skip).limit(PAGE_SIZE).lean();
-  return rows.map((b) => ({
-    kind: "booking", id: String(b._id), name: b.name, phone: b.phone, email: b.email, when: `Sent ${formatDate(b.createdAt.toISOString(), true)}`, status: b.status, message: b.message,
-    title: b.serviceTitle, paid: b.paymentStatus === "paid", whatsapp: whatsappTo(b.phone, b.name),
-    details: pairs([
-      ["Wants", [day(b.preferredDate), b.preferredTime].filter(Boolean).join(", ")], ["By", b.mode], ["Born", [day(b.birthDate), b.birthTime].filter(Boolean).join(", ")],
-      ["Birth place", b.birthPlace], ["Price", b.amount ? formatPrice(b.amount, b.currency) : ""],
-    ]),
-  }));
-}
 
 const KINDS = {
   enquiries: { title: "Enquiries", intro: "Messages from the contact, course and service forms.", statuses: ENQUIRY_STATUS, fields: ["name", "phone", "email", "subject", "message"], load: loadEnquiries, count: (f: object) => Enquiry.countDocuments(f) },
-  bookings: { title: "Bookings", intro: "Consultation requests. Confirm a time with the client, then mark it here.", statuses: BOOKING_STATUS, fields: ["name", "phone", "email", "serviceTitle"], load: loadBookings, count: (f: object) => Booking.countDocuments(f) },
 };
 
 export async function LeadPage({ type, query }: { type: keyof typeof KINDS; query: Query }) {

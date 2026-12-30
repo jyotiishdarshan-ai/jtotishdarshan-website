@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { bookingFilter, bookingView } from "@/lib/booking-view";
 import { connectDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { Booking, Enquiry } from "@/models";
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/a
   await connectDB();
   const status = request.nextUrl.searchParams.get("status");
   const filter = (status && status !== "all" ? { status } : {}) as object;
-  const rows = type === "enquiries" ? await Enquiry.find(filter).sort({ createdAt: -1 }).lean() : await Booking.find(filter).sort({ createdAt: -1 }).lean();
+  const rows = type === "enquiries" ? await Enquiry.find(filter).sort({ createdAt: -1 }).lean() : await Booking.find(bookingFilter(bookingView(status))).sort({ createdAt: -1 }).lean();
   const columns = COLUMNS[type];
   const csv = [columns.map(cell).join(","), ...rows.map((r) => columns.map((c) => cell((r as unknown as Record<string, unknown>)[c])).join(","))].join("\r\n");
   const date = new Date().toISOString().slice(0, 10);
