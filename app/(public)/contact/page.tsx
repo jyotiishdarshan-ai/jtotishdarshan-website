@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getPageHeader, getSettings } from "@/lib/data";
 import { whatsappLink } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
+import { mapLink } from "@/lib/validations/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { title, subtitle } = await getPageHeader("contact");
@@ -55,7 +56,7 @@ export default async function ContactPage() {
           <p className="mt-1 mb-6 text-muted-foreground">Leave your number and we will get back to you.</p>
           <EnquiryForm source="contact" whatsapp={whatsapp} whatsappLabel={labels.whatsapp} />
         </section>
-        {contact.mapUrl && <iframe src={contact.mapUrl} title="Map showing our location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-96 w-full rounded-xl border lg:col-span-2" />}
+        {contact.mapUrl && <iframe src={mapLink(contact.mapUrl)} title="Map showing our location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-96 w-full rounded-xl border lg:col-span-2" />}
       </div>
     </>
   );
