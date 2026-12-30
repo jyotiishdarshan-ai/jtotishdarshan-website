@@ -34,7 +34,7 @@ export function PostCard({ post, headingLevel: Heading = "h2", compact = false }
 /** The newest article, large, at the top of the blog. */
 export function LeadPost({ post }: { post: Post }) {
   return (
-    <article className="group relative grid overflow-hidden rounded-xl border bg-card transition hover:border-gold/60 hover:shadow-lg md:grid-cols-[1.2fr_1fr]">
+    <article className="group relative grid overflow-hidden rounded-xl border bg-card transition duration-300 hover:border-gold/60 hover:shadow-lg motion-safe:hover:-translate-y-1 md:grid-cols-[1.2fr_1fr]">
       <div className="relative aspect-[16/10] overflow-hidden bg-deep md:aspect-auto md:min-h-96">
         {post.cover && <MediaImage media={post.cover} fill eager sizes="(min-width: 768px) 640px, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-103" />}
       </div>

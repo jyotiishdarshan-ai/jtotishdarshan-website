@@ -29,7 +29,7 @@ const same = (values: readonly string[]) => values.map((v) => ({ value: v, label
 
 export function CourseGrid({ courses, wide = false }: { courses: Course[]; wide?: boolean }) {
   return (
-    <ul className={cn("grid gap-6", !wide && "sm:grid-cols-2 lg:grid-cols-3")}>
+    <ul className={cn("reveal-items grid gap-6", !wide && "sm:grid-cols-2 lg:grid-cols-3")}>
       {courses.map((c) => <li key={c._id}><CourseCard course={c} headingLevel="h2" wide={wide} /></li>)}
     </ul>
   );

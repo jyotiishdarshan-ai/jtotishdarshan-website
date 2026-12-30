@@ -41,7 +41,7 @@ export default async function AboutPage() {
       </div>
       {about.facts.length > 0 && (
         <div className="wrap">
-          <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-8 border-y py-8 md:py-10", about.facts.length % 4 === 0 ? "md:grid-cols-4" : "md:grid-cols-3")}>
+          <dl className={cn("reveal-items grid grid-cols-2 gap-x-6 gap-y-8 border-y py-8 md:py-10", about.facts.length % 4 === 0 ? "md:grid-cols-4" : "md:grid-cols-3")}>
             {about.facts.map((f) => (
               <div key={f.label} className="flex flex-col-reverse justify-end gap-1">
                 <dt className="text-muted-foreground">{f.label}</dt>
@@ -65,7 +65,7 @@ export default async function AboutPage() {
             {about.experience.length > 0 && (
               <div>
                 <h2 className="text-3xl md:text-4xl">Experience</h2>
-                <ol className="mt-6 border-l border-gold">
+                <ol className="reveal-items mt-6 border-l border-gold">
                   {about.experience.map((e, i) => (
                     <li key={i} className="relative pb-8 pl-6 last:pb-0 before:absolute before:top-2 before:-left-[5px] before:size-2.5 before:rotate-45 before:bg-gold">
                       <p className="text-sm font-medium text-gold-text">{e.period}</p>
@@ -79,7 +79,7 @@ export default async function AboutPage() {
             {about.achievements.length > 0 && (
               <div>
                 <h2 className="text-3xl md:text-4xl">Achievements</h2>
-                <ul className="mt-6 grid gap-6">
+                <ul className="reveal-items mt-6 grid gap-6">
                   {about.achievements.map((a, i) => (
                     <li key={i} className="flex gap-4">
                       <Award className="mt-0.5 size-6 shrink-0 text-gold-text" strokeWidth={1.5} aria-hidden="true" />

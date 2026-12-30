@@ -34,7 +34,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <SiteHeader general={general} menu={navigation.headerMenu} bookLabel={labels.book} darkMode={theme.darkMode} />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className="page-enter flex-1">{children}</main>
 
       <footer className="border-t-2 border-gold bg-deep text-deep-foreground">
         <div className="wrap grid gap-x-12 gap-y-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:gap-x-16 lg:py-16">

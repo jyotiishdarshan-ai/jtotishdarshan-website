@@ -41,6 +41,7 @@ async function Article({ slug }: { slug: string }) {
   const related = posts.filter((p) => p._id !== post._id).sort((a, b) => score(b) - score(a)).slice(0, 3);
   return (
     <>
+      <div aria-hidden="true" className="reading-bar fixed inset-x-0 top-0 z-40 h-1 bg-gold" />
       <article className="wrap max-w-3xl! pt-6 pb-16 md:pt-10">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
           <ol className="flex flex-wrap items-center gap-1.5">
@@ -80,7 +81,7 @@ async function Article({ slug }: { slug: string }) {
               <h2 className="text-3xl md:text-4xl">Keep reading</h2>
               <Link href="/blog" className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline dark:text-gold-text">All articles <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
             </div>
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{related.map((p) => <li key={p._id}><PostCard post={p} headingLevel="h3" /></li>)}</ul>
+            <ul className="reveal-items grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{related.map((p) => <li key={p._id}><PostCard post={p} headingLevel="h3" /></li>)}</ul>
           </div>
         </section>
       )}

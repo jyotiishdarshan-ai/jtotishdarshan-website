@@ -27,7 +27,7 @@ export function PhotoGrid({ photos, filter = false }: { photos: GalleryItem[]; f
           {["", ...albums].map((a) => <FilterChip key={a} active={album === a} onClick={() => setAlbum(a)}>{a || "All"}</FilterChip>)}
         </div>
       )}
-      <ul className={cn("grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7", !large && "lg:grid-cols-4")}>
+      <ul className={cn("reveal-items grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7", !large && "lg:grid-cols-4")}>
         {shown.map((p, i) => (
           <li key={p._id}>
             <button type="button" onClick={() => setOpen(i)} className="group block w-full rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring">
