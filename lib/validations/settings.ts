@@ -54,15 +54,18 @@ export const navigationSchema = z.object({
   copyright: text(200),
 });
 
+/** The link alone, also when Google's whole embed code, or the link with the rest of that code behind it, was pasted. */
+export const mapLink = (v: string) => (/\ssrc="([^"]+)/i.exec(v)?.[1] ?? v.trim().split(/["<>\s]/)[0]).replaceAll("&amp;", "&");
+
 export const contactSchema = z.object({
   phone: text(40),
   email: optionalEmail,
   address: text(400),
   hours: text(200),
-  mapUrl: httpUrlSchema.refine(
+  mapUrl: z.string().transform(mapLink).pipe(httpUrlSchema.refine(
     (v) => v === "" || /^https:\/\/(www\.google\.[a-z.]+\/maps\/embed|maps\.google\.[a-z.]+\/maps)/i.test(v),
     "In Google Maps choose Share > Embed a map, and paste the link inside src",
-  ),
+  )),
   whatsappNumber: text(20).refine((v) => v === "" || /^\d{8,15}$/.test(v), "Digits only with country code, like 919876543210"),
   whatsappMessage: text(300),
   social: z.object({

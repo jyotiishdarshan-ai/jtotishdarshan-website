@@ -85,7 +85,7 @@ function Contact() {
         <TextField name="email" label="Email" type="email" />
         <TextareaField name="address" label="Address" rows={3} />
         <TextareaField name="hours" label="Opening hours" rows={3} />
-        <TextField name="mapUrl" label="Google Maps embed link" className={wide} hint="In Google Maps choose Share, then Embed a map, and copy the link inside src." />
+        <TextField name="mapUrl" label="Google Maps embed link" className={wide} hint="In Google Maps choose Share, then Embed a map, and paste the code here." />
       </FormSection>
       <FormSection title="WhatsApp" hint="The WhatsApp button appears once a number is added.">
         <TextField name="whatsappNumber" label="WhatsApp number" inputMode="numeric" placeholder="919876543210" hint="Country code first, digits only." />
