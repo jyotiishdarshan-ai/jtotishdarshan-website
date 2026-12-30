@@ -41,7 +41,9 @@ function palette(t: Theme, dark: boolean): Record<string, string> {
   const bg = dark ? mix(t.deep, "#0b090d", light ? 0.88 : 0.72) : t.background;
   const deep = dark ? mix(t.deep, "#000000", light ? 0.62 : 0.35) : t.deep;
   const fg = dark ? "#f3ece0" : readableOn(bg) === INK ? INK : PAPER;
-  const card = mix(bg, "#ffffff", dark ? 0.05 : 0.6);
+  // The admin may choose a dark background for the light theme too. Its cards then stay dark, under light text.
+  const onDark = dark || fg === PAPER;
+  const card = mix(bg, "#ffffff", onDark ? 0.05 : 0.6);
   const muted = mix(bg, fg, dark ? 0.1 : 0.05);
   const secondary = mix(bg, t.accent, dark ? 0.16 : 0.18);
   // Also used for links, so it has to be readable on the tinted sections too
@@ -70,7 +72,7 @@ function palette(t: Theme, dark: boolean): Record<string, string> {
     deep,
     "deep-foreground": readableOn(deep),
     "deep-gold": ensureReadable(t.accent, deep),
-    destructive: dark ? "#f2867c" : "#b3261e",
+    destructive: onDark ? ensureReadable("#f2867c", card) : "#b3261e",
   };
 }
 
