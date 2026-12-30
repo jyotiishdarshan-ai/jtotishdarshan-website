@@ -10,7 +10,7 @@ import { ListField, NumberField, SelectField, SwitchField, TextareaField, TextFi
 import { useActionForm } from "@/components/forms/use-action-form";
 import type { ContentKind } from "@/lib/content-registry";
 import {
-  blogPostSchema, categorySchema, courseSchema, CURRENCIES, faqSchema, galleryItemSchema, LANGUAGES, LEVELS, MODES, SERVICE_ICONS, serviceSchema, testimonialSchema,
+  blogPostSchema, bookSchema, categorySchema, courseSchema, CURRENCIES, faqSchema, galleryItemSchema, LANGUAGES, LEVELS, MODES, SERVICE_ICONS, serviceSchema, testimonialSchema,
 } from "@/lib/validations/content";
 import { DateTimeField, FaqRepeat, SeoSection, TagsField, TitleAndSlug } from "./common-fields";
 import { CurriculumField } from "./curriculum-field";
@@ -163,6 +163,20 @@ const GalleryFields = () => (
   </FormSection>
 );
 
+const BookFields = () => (
+  <FormSection title="Book">
+    <TextField name="title" label="Title" required className={wide} />
+    <TextField name="author" label="Author" />
+    <TextField name="language" label="Language" placeholder="Hindi" />
+    <TextareaField name="description" label="Short description" hint="One or two sentences about the book." rows={3} className={wide} />
+    <NumberField name="price" label="Price" hint="Leave empty to show no price." nullable />
+    <SelectField name="currency" label="Currency" options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
+    <TextField name="buyUrl" label="Link to buy" placeholder="https://www.amazon.in/..." hint="Leave empty to take orders on WhatsApp." className={wide} />
+    <MediaField name="cover" label="Cover" aspect={2 / 3} className={wide} />
+    <SwitchField name="visible" label="Visible on the website" className={wide} />
+  </FormSection>
+);
+
 const forms: Record<ContentKind, { schema: ZodType<object>; Fields: (props: FieldsProps) => ReactNode }> = {
   course: { schema: courseSchema, Fields: CourseFields },
   service: { schema: serviceSchema, Fields: ServiceFields },
@@ -171,6 +185,7 @@ const forms: Record<ContentKind, { schema: ZodType<object>; Fields: (props: Fiel
   testimonial: { schema: testimonialSchema, Fields: TestimonialFields },
   faq: { schema: faqSchema, Fields: FaqFields },
   gallery: { schema: galleryItemSchema, Fields: GalleryFields },
+  book: { schema: bookSchema, Fields: BookFields },
 };
 
 export function ContentForm({ kind, section, id, values, choices }: { kind: ContentKind; section: string; id: string | null; values: object; choices: Option[] }) {

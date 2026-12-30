@@ -72,7 +72,7 @@ export async function reorderContent(kind: ContentKind, ids: string[]) {
 }
 
 const toggles: Partial<Record<ContentKind, readonly string[]>> = {
-  course: ["featured", "status"], service: ["featured", "status"], post: ["status"], testimonial: ["visible"], faq: ["visible"], gallery: ["visible"],
+  course: ["featured", "status"], service: ["featured", "status"], post: ["status"], testimonial: ["visible"], faq: ["visible"], gallery: ["visible"], book: ["visible"],
 };
 
 /** Quick switches on list pages, without opening the full form. */

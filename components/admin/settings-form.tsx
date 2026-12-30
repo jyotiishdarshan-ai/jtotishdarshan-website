@@ -60,9 +60,9 @@ function ThemeFields() {
   return (
     <>
       <FormSection title="Colours" hint="Text colours adjust by themselves so everything stays readable.">
-        <ColorField name="primary" label="Primary" hint="Buttons and links" />
-        <ColorField name="deep" label="Deep" hint="Dark bands, hero and footer" />
-        <ColorField name="accent" label="Accent" hint="Gold details and the main hero button" />
+        <ColorField name="primary" label="Primary" hint="Buttons, also in the hero, and links" />
+        <ColorField name="deep" label="Deep" hint="Hero, wide bands and footer" />
+        <ColorField name="accent" label="Accent" hint="Small details, lines and badges" />
         <ColorField name="background" label="Background" hint="Page background in light mode" />
       </FormSection>
       <FormSection title="Fonts" hint="Every choice includes Hindi.">
@@ -215,7 +215,9 @@ type Extra = "image" | "button" | "button2" | "limit" | "items";
 const SECTION_INFO: Record<HomeSection["type"], { name: string; hint: string; extras: Extra[] }> = {
   hero: { name: "Hero", hint: "The first thing visitors see.", extras: ["image", "button", "button2"] },
   about: { name: "About preview", hint: "Name, photo and facts come from Pages, About.", extras: ["image", "button"] },
-  services: { name: "Services", hint: "Featured services come first.", extras: ["limit", "button"] },
+  services: { name: "Consultation", hint: "Your services, featured ones first. The mentorship programme has its own section.", extras: ["limit", "button"] },
+  books: { name: "Books", hint: "Visible books, in your order. Add them under Content, Books.", extras: ["limit"] },
+  mentorship: { name: "Education and mentorship", hint: "The text and points come from the service that the button links to.", extras: ["button"] },
   courses: { name: "Courses", hint: "Featured courses come first.", extras: ["limit", "button"] },
   why: { name: "Why choose us", hint: "Short points about how you work.", extras: ["items", "image"] },
   testimonials: { name: "Testimonials", hint: "Visible testimonials, in your order.", extras: ["limit", "button"] },

@@ -40,6 +40,7 @@ The sample content is there to show the layout. Replace it in the admin panel:
 - **Testimonials**: the sample ones are labelled as samples. Delete them and add real ones, with permission.
 - **Pages, Policies**: privacy, terms and refund texts are starting drafts. Have them checked by a professional.
 - **Courses and Services**: prices, descriptions and lessons.
+- **Books**: add your books with a cover, price and shop link. Without a link, visitors order on WhatsApp.
 - Change the admin password under **Account**.
 
 ## Cloudinary

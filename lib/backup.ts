@@ -8,7 +8,7 @@ import { plural } from "@/lib/format";
 import { cleanHtml } from "@/lib/html";
 import { settingsSchemas } from "@/lib/validations/settings";
 import {
-  Backup, BlogPost, Booking, Category, Course, Enquiry, Enrollment, FAQ, GalleryItem, Payment, PaymentProof, Service, SiteSettingsModel, Testimonial, User,
+  Backup, BlogPost, Book, Booking, Category, Course, Enquiry, Enrollment, FAQ, GalleryItem, Payment, PaymentProof, Service, SiteSettingsModel, Testimonial, User,
   type BackupDoc,
 } from "@/models";
 
@@ -27,11 +27,11 @@ type Snapshot = { takenAt: Date; collections: Collections };
  * Leaving admins out means a restore can never lock you out, and a file can never add an admin.
  */
 const COLLECTIONS = {
-  students: User, categories: Category, courses: Course, services: Service, posts: BlogPost, testimonials: Testimonial, faqs: FAQ, gallery: GalleryItem,
+  students: User, categories: Category, courses: Course, services: Service, posts: BlogPost, testimonials: Testimonial, faqs: FAQ, gallery: GalleryItem, books: Book,
   enquiries: Enquiry, bookings: Booking, enrollments: Enrollment, payments: Payment, paymentProofs: PaymentProof, settings: SiteSettingsModel,
 } as unknown as Record<CollectionKey, Model<Row>>;
 type CollectionKey =
-  | "students" | "categories" | "courses" | "services" | "posts" | "testimonials" | "faqs" | "gallery"
+  | "students" | "categories" | "courses" | "services" | "posts" | "testimonials" | "faqs" | "gallery" | "books"
   | "enquiries" | "bookings" | "enrollments" | "payments" | "paymentProofs" | "settings";
 const KEYS = Object.keys(COLLECTIONS) as CollectionKey[];
 const filterFor = (key: CollectionKey) => (key === "students" ? { role: { $ne: "admin" } } : {});

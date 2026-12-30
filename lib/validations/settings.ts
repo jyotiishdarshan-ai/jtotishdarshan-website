@@ -4,7 +4,7 @@ import { hrefSchema, htmlSchema, httpUrlSchema, mediaSchema, optionalEmail, stri
 export const HEADING_FONTS = ["cormorant", "playfair", "marcellus", "tiro"] as const;
 export const BODY_FONTS = ["inter", "poppins", "mukta"] as const;
 export const SECTION_TYPES = [
-  "hero", "about", "services", "courses", "why", "testimonials", "blog", "faq", "cta",
+  "hero", "services", "books", "mentorship", "courses", "about", "why", "testimonials", "blog", "faq", "cta",
 ] as const;
 
 const hex = z.string().trim().regex(/^#[0-9a-f]{6}$/i, "Use a colour like #6d1a2d");

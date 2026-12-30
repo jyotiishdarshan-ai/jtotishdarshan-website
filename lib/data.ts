@@ -1,11 +1,11 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connectDB, isDbConfigured, plain } from "@/lib/db";
-import { defaultSettings } from "@/lib/default-settings";
+import { currentHomepage, defaultSettings } from "@/lib/default-settings";
 import type { PageKey, SettingsKey, SiteSettings } from "@/lib/validations/settings";
-import { BlogPost, Category, Course, FAQ, GalleryItem, Service, SiteSettingsModel, Testimonial } from "@/models";
+import { BlogPost, Book, Category, Course, FAQ, GalleryItem, Service, SiteSettingsModel, Testimonial } from "@/models";
 import type {
-  BlogPost as Post, Category as Cat, CategoryRef, Course as CourseT, CourseCard, Faq, GalleryItem as Photo, PostCard, Service as ServiceT,
+  BlogPost as Post, Book as BookT, Category as Cat, CategoryRef, Course as CourseT, CourseCard, Faq, GalleryItem as Photo, PostCard, Service as ServiceT,
   Testimonial as Quote,
 } from "@/types";
 
@@ -13,7 +13,7 @@ import type {
  * Cached reads for the public site. Admin actions call updateTag() with the same tag,
  * so an edit shows up on the next page load.
  */
-export type ContentTag = "settings" | "courses" | "services" | "posts" | "categories" | "testimonials" | "faqs" | "gallery";
+export type ContentTag = "settings" | "courses" | "services" | "posts" | "categories" | "testimonials" | "faqs" | "gallery" | "books";
 
 /** Without a database URL (first run) the site renders its default text and empty lists. */
 async function read<T>(fallback: T, query: () => Promise<unknown>): Promise<T> {
@@ -30,7 +30,8 @@ export async function getSettings(): Promise<SiteSettings> {
   const merged = Object.fromEntries(
     Object.entries(defaultSettings).map(([group, value]) => [group, { ...value, ...(saved?.[group as SettingsKey] ?? {}) }]),
   );
-  return merged as SiteSettings;
+  const settings = merged as SiteSettings;
+  return { ...settings, homepage: currentHomepage(settings.homepage) };
 }
 
 export async function getPageHeader(page: PageKey) {
@@ -138,6 +139,13 @@ export async function getGallery(): Promise<Photo[]> {
   cacheLife("hours");
   cacheTag("gallery");
   return read<Photo[]>([], () => GalleryItem.find({ visible: true }).sort({ order: 1, createdAt: -1 }).lean());
+}
+
+export async function getBooks(): Promise<BookT[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("books");
+  return read<BookT[]>([], () => Book.find({ visible: true }).sort({ order: 1, createdAt: 1 }).lean());
 }
 
 /** A single lesson, only when the admin marked it as a free preview. */

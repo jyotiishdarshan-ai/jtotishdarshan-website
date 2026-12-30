@@ -1,6 +1,6 @@
 import type { ContentKind } from "@/lib/content-registry";
 import type {
-  BlogPostInput, CategoryInput, CourseInput, FaqInput, GalleryItemInput, Lesson, ServiceInput, TestimonialInput,
+  BlogPostInput, BookInput, CategoryInput, CourseInput, FaqInput, GalleryItemInput, Lesson, ServiceInput, TestimonialInput,
 } from "@/lib/validations/content";
 
 const seo = () => ({ title: "", description: "", ogImage: null });
@@ -10,7 +10,7 @@ export const blankLesson = (): Lesson => ({
 });
 
 type Blanks = {
-  course: CourseInput; service: ServiceInput; post: BlogPostInput; category: CategoryInput; testimonial: TestimonialInput; faq: FaqInput; gallery: GalleryItemInput;
+  course: CourseInput; service: ServiceInput; post: BlogPostInput; category: CategoryInput; testimonial: TestimonialInput; faq: FaqInput; gallery: GalleryItemInput; book: BookInput;
 };
 
 /** Empty forms. New sortable items go to the end of the list. */
@@ -29,4 +29,5 @@ export const blanks: { [K in ContentKind]: () => Blanks[K] } = {
   testimonial: () => ({ name: "", role: "", kind: "text", quote: "", photo: null, videoUrl: "", video: null, rating: 5, course: null, visible: true, order: 999 }),
   faq: () => ({ question: "", answer: "", visible: true, order: 999 }),
   gallery: () => ({ title: "", album: "", image: null, visible: true, order: 999 }),
+  book: () => ({ title: "", author: "", description: "", cover: null, language: "", price: null, currency: "INR", buyUrl: "", visible: true, order: 999 }),
 };

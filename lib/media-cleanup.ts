@@ -1,7 +1,7 @@
 import "server-only";
 import { cloudinary, isCloudinaryConfigured } from "@/lib/cloudinary";
 import type { Media } from "@/lib/validations/common";
-import { BlogPost, Course, GalleryItem, Service, SiteSettingsModel, Testimonial } from "@/models";
+import { BlogPost, Book, Course, GalleryItem, Service, SiteSettingsModel, Testimonial } from "@/models";
 
 /** Finds every Cloudinary file inside a document, however deeply it is nested. */
 export function collectMedia(value: unknown, found = new Map<string, Media>()): Map<string, Media> {
@@ -19,7 +19,7 @@ export function collectMedia(value: unknown, found = new Map<string, Media>()): 
 export async function findUsedIds(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const docs = await Promise.all([
-    Course.find().lean(), Service.find().lean(), BlogPost.find().lean(), GalleryItem.find().lean(), Testimonial.find().lean(), SiteSettingsModel.find().lean(),
+    Course.find().lean(), Service.find().lean(), BlogPost.find().lean(), GalleryItem.find().lean(), Book.find().lean(), Testimonial.find().lean(), SiteSettingsModel.find().lean(),
   ]);
   const text = JSON.stringify(docs);
   return new Set(ids.filter((id) => text.includes(id)));

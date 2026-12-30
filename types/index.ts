@@ -1,5 +1,5 @@
 import type {
-  BlogPostInput, CategoryInput, CourseInput, FaqInput, GalleryItemInput, ServiceInput, TestimonialInput,
+  BlogPostInput, BookInput, CategoryInput, CourseInput, FaqInput, GalleryItemInput, ServiceInput, TestimonialInput,
 } from "@/lib/validations/content";
 
 type Stored<T> = T & { _id: string; createdAt: string; updatedAt: string };
@@ -10,6 +10,7 @@ export type Service = Stored<ServiceInput>;
 export type BlogPost = Stored<BlogPostInput>;
 export type Testimonial = Stored<TestimonialInput> & { user?: string | null };
 export type Faq = Stored<FaqInput>;
+export type Book = Stored<BookInput>;
 export type GalleryItem = Stored<GalleryItemInput>;
 
 export type CategoryRef = { _id: string; name: string; slug: string };
