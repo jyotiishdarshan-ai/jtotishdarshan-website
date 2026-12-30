@@ -1,5 +1,5 @@
 import {
-  ArrowRight, BookOpen, CalendarCheck, CircleAlert, CircleCheck, DatabaseBackup, GraduationCap, House, IndianRupee, MessageSquare, PenLine, Plus, Quote, Settings, type LucideIcon,
+  ArrowRight, BookOpen, CalendarCheck, CircleAlert, CircleCheck, DatabaseBackup, GraduationCap, House, IndianRupee, MessageSquare, Package, PenLine, Plus, Quote, Settings, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -9,16 +9,17 @@ import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { connectDB, plain } from "@/lib/db";
 import { formatDate, plural } from "@/lib/format";
 import { requireAdminPage } from "@/lib/session";
-import { Backup, Booking, Course, Enquiry, Enrollment, PaymentProof, Testimonial, User } from "@/models";
+import { Backup, BookOrder, Booking, Course, Enquiry, Enrollment, PaymentProof, Testimonial, User } from "@/models";
 
 type Activity = { id: string; when: string; who: string; what: string; href: string; Icon: LucideIcon };
 
 async function recentActivity(): Promise<Activity[]> {
   const latest = { sort: { createdAt: -1 } as const, limit: 8 };
-  const [bookings, enquiries, payments, enrollments] = await Promise.all([
+  const [bookings, enquiries, payments, orders, enrollments] = await Promise.all([
     Booking.find({}, "name serviceTitle createdAt", latest).lean(),
     Enquiry.find({}, "name subject createdAt", latest).lean(),
     PaymentProof.find({}, "name courseTitle status createdAt", latest).lean(),
+    BookOrder.find({ status: { $ne: "unpaid" } }, "name bookTitle status createdAt", latest).lean(),
     Enrollment.find({}, "user course createdAt", latest).populate({ path: "user", select: "name", model: User }).populate({ path: "course", select: "title", model: Course }).lean(),
   ]);
   type Joined = { _id: string; createdAt: string; user: { _id: string; name: string } | null; course: { title: string } | null };
@@ -26,6 +27,7 @@ async function recentActivity(): Promise<Activity[]> {
     ...bookings.map((b) => ({ id: String(b._id), when: b.createdAt.toISOString(), who: b.name, what: `Requested ${b.serviceTitle || "a consultation"}`, href: "/jyotish-admin/bookings", Icon: CalendarCheck })),
     ...enquiries.map((e) => ({ id: String(e._id), when: e.createdAt.toISOString(), who: e.name, what: `Sent a message${e.subject && `: ${e.subject}`}`, href: "/jyotish-admin/enquiries", Icon: MessageSquare })),
     ...payments.map((p) => ({ id: String(p._id), when: p.createdAt.toISOString(), who: p.name, what: `Sent a payment for ${p.courseTitle || "a course"}`, href: `/jyotish-admin/payments?status=${p.status}`, Icon: IndianRupee })),
+    ...orders.map((o) => ({ id: String(o._id), when: o.createdAt.toISOString(), who: o.name, what: `Ordered ${o.bookTitle}`, href: `/jyotish-admin/book-orders?status=${o.status}`, Icon: Package })),
     ...plain<Joined[]>(enrollments).map((e) => ({
       id: e._id, when: e.createdAt, who: e.user?.name ?? "A student", what: `Joined ${e.course?.title ?? "a course"}`,
       href: e.user ? `/jyotish-admin/students/${e.user._id}` : "/jyotish-admin/students", Icon: GraduationCap,
@@ -60,10 +62,11 @@ function Row({ href, Icon, title, note }: { href: string; Icon: LucideIcon; titl
 export default async function DashboardPage() {
   const user = await requireAdminPage();
   await connectDB();
-  const [courses, published, enrollments, newEnquiries, enquiries, newBookings, bookings, pendingReviews, pendingPayments, lastBackup, activity] = await Promise.all([
+  const [courses, published, enrollments, newEnquiries, enquiries, newBookings, bookings, pendingReviews, pendingPayments, ordersToCheck, ordersToSend, lastBackup, activity] = await Promise.all([
     Course.countDocuments(), Course.countDocuments({ status: "published" }), Enrollment.countDocuments({ status: "active" }),
     Enquiry.countDocuments({ status: "new" }), Enquiry.countDocuments(), Booking.countDocuments({ status: "new" }), Booking.countDocuments(),
     Testimonial.countDocuments({ visible: false, user: { $ne: null } }), PaymentProof.countDocuments({ status: "pending" }),
+    BookOrder.countDocuments({ status: "pending" }), BookOrder.countDocuments({ status: "paid" }),
     Backup.findOne({ kind: "manual" }, "createdAt").sort({ createdAt: -1 }).lean(), recentActivity(),
   ]);
   const stats = [
@@ -74,6 +77,8 @@ export default async function DashboardPage() {
   ];
   const todo = [
     { count: pendingPayments, title: plural(pendingPayments, "payment to verify", "payments to verify"), note: "Match it with your bank account", href: "/jyotish-admin/payments", Icon: IndianRupee },
+    { count: ordersToCheck, title: plural(ordersToCheck, "book payment to verify", "book payments to verify"), note: "Match it with your bank account", href: "/jyotish-admin/book-orders?status=pending", Icon: IndianRupee },
+    { count: ordersToSend, title: plural(ordersToSend, "book order to send", "book orders to send"), note: "Paid, waiting for delivery", href: "/jyotish-admin/book-orders?status=paid", Icon: Package },
     { count: newBookings, title: plural(newBookings, "new booking"), note: "Confirm a time with the client", href: "/jyotish-admin/bookings?status=new", Icon: CalendarCheck },
     { count: newEnquiries, title: plural(newEnquiries, "new enquiry", "new enquiries"), note: "Read and reply", href: "/jyotish-admin/enquiries?status=new", Icon: MessageSquare },
     { count: pendingReviews, title: plural(pendingReviews, "review to approve", "reviews to approve"), note: "Shown on the website once you approve", href: "/jyotish-admin/testimonials", Icon: Quote },

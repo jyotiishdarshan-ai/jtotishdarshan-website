@@ -280,13 +280,14 @@ const enrollmentSchema = build({
 enrollmentSchema.index({ user: 1, course: 1 }, { unique: true });
 export const Enrollment = model<EnrollmentDoc>("Enrollment", enrollmentSchema);
 
-/** One record per Razorpay order. The enrollment is created only once this is paid. */
+/** One record per Razorpay order. What was bought is given only once this is paid. */
 export interface PaymentDoc {
   _id: Id;
-  purpose: "course" | "booking";
+  purpose: "course" | "booking" | "book";
   user: Id | null;
   course: Id | null;
   booking: Id | null;
+  bookOrder?: Id | null;
   /** Smallest currency unit (paise for INR). */
   amount: number;
   currency: string;
@@ -298,10 +299,11 @@ export interface PaymentDoc {
   status: "created" | "paid";
 }
 const paymentSchema = build({
-  purpose: { type: String, enum: ["course", "booking"], required: true },
+  purpose: { type: String, enum: ["course", "booking", "book"], required: true },
   user: ref("User"),
   course: ref("Course"),
   booking: ref("Booking"),
+  bookOrder: ref("BookOrder"),
   amount: { type: Number, required: true },
   currency: { type: String, required: true },
   orderId: { type: String, required: true, unique: true },
@@ -361,7 +363,68 @@ paymentProofSchema.index({ utr: 1 }, { unique: true, partialFilterExpression: { 
 paymentProofSchema.index({ user: 1, course: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
 export const PaymentProof = model<PaymentProofDoc>("PaymentProof", paymentProofSchema);
 
+/**
+ * unpaid: Razorpay was opened but not paid. pending: paid by QR or UPI, the admin still has to check it.
+ * paid: the book has to be sent. sent: done.
+ */
+export const BOOK_ORDER_STATUS = ["pending", "paid", "sent", "rejected", "unpaid"] as const;
+export interface BookOrderDoc {
+  _id: Id;
+  book: Id;
+  bookTitle: string;
+  quantity: number;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  pincode: string;
+  note: string;
+  /** For all copies, in whole currency units. */
+  amount: number;
+  currency: string;
+  method: "upi" | "razorpay";
+  /** As in PaymentProof: the screenshot's id when no number was typed. Empty for Razorpay. */
+  utr: string;
+  screenshot?: Media | null;
+  /** Razorpay's id of the payment. */
+  paymentId: string;
+  status: (typeof BOOK_ORDER_STATUS)[number];
+  reason: string;
+  reviewedAt: Date | null;
+  sentAt: Date | null;
+  createdAt: Date;
+}
+const bookOrderSchema = build({
+  book: { type: Schema.Types.ObjectId, ref: "Book", required: true },
+  bookTitle: str,
+  quantity: { type: Number, required: true, min: 1 },
+  name: { type: String, required: true },
+  phone: str,
+  email: str,
+  address: str,
+  pincode: str,
+  note: str,
+  amount: { type: Number, required: true },
+  currency: { type: String, required: true },
+  method: { type: String, enum: ["upi", "razorpay"], required: true },
+  utr: str,
+  screenshot: media,
+  paymentId: str,
+  status: { type: String, enum: BOOK_ORDER_STATUS, required: true },
+  reason: str,
+  reviewedAt: { type: Date, default: null },
+  sentAt: { type: Date, default: null },
+});
+bookOrderSchema.index({ status: 1, createdAt: -1 });
+// One payment can only be used once. Razorpay orders have no number here.
+bookOrderSchema.index({ utr: 1 }, { unique: true, partialFilterExpression: { utr: { $gt: "" }, status: { $in: ["pending", "paid", "sent"] } } });
+export const BookOrder = model<BookOrderDoc>("BookOrder", bookOrderSchema);
+
 /* ---------- Settings & rate limits ---------- */
+/** Keys typed in the admin panel, encrypted by lib/razorpay-keys.ts. Kept apart from the settings, which are cached and backed up. */
+const secretSchema = build({ key: { type: String, required: true, unique: true }, keyId: str, keySecret: str, webhookSecret: str });
+export const Secret = model<{ key: string; keyId: string; keySecret: string; webhookSecret: string }>("Secret", secretSchema);
+
 const mixed = { type: Schema.Types.Mixed, default: undefined };
 /** One document. Each group is validated with Zod (lib/validations/settings.ts) before it is stored. */
 const siteSettingsSchema = new Schema(
@@ -376,14 +439,14 @@ export const SiteSettingsModel = model<Record<string, unknown>>("SiteSettings", 
 
 /** One pending email code per address and purpose. Only a keyed hash of the code is stored. */
 const emailCodeSchema = new Schema({
-  purpose: { type: String, enum: ["signup", "reset"], required: true },
+  purpose: { type: String, enum: ["signup", "reset", "booking"], required: true },
   email: { type: String, required: true },
   codeHash: { type: String, required: true },
   tries: { type: Number, default: 0 },
   expiresAt: { type: Date, required: true, expires: 0 },
 });
 emailCodeSchema.index({ email: 1, purpose: 1 }, { unique: true });
-export const EmailCode = model<{ purpose: "signup" | "reset"; email: string; codeHash: string; tries: number; expiresAt: Date }>("EmailCode", emailCodeSchema);
+export const EmailCode = model<{ purpose: "signup" | "reset" | "booking"; email: string; codeHash: string; tries: number; expiresAt: Date }>("EmailCode", emailCodeSchema);
 
 const rateLimitSchema = new Schema({
   key: { type: String, required: true, unique: true },

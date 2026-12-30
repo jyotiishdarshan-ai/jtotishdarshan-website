@@ -5,7 +5,7 @@ type Event = { event: string; payload?: { payment?: { entity?: { id?: string; or
 /** Backup for the browser callback: confirms the payment even if the buyer closes the tab. */
 export async function POST(request: Request) {
   const body = await request.text();
-  if (!verifyWebhookSignature(body, request.headers.get("x-razorpay-signature") ?? "")) return new Response("Invalid signature", { status: 400 });
+  if (!(await verifyWebhookSignature(body, request.headers.get("x-razorpay-signature") ?? ""))) return new Response("Invalid signature", { status: 400 });
 
   const event = JSON.parse(body) as Event;
   const payment = event.payload?.payment?.entity;

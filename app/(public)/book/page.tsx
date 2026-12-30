@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function Form({ searchParams }: Pick<PageProps<"/book">, "searchParams">) {
   const [{ service }, services, settings] = await Promise.all([searchParams, getServices(), getSettings()]);
-  const online = onlinePaymentReady(settings.payments.mode);
+  const online = await onlinePaymentReady(settings.payments.mode);
   // A service without a fee is discussed first, so it cannot be booked here.
   const bookable = services.filter((s) => s.price !== null);
   if (!bookable.length)
@@ -41,9 +41,9 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
   const { contact, labels, payments } = await getSettings();
   const whatsapp = whatsappLink(contact.whatsappNumber, "Namaste, I have a question before I book a consultation.");
   const steps = [
-    onlinePaymentReady(payments.mode)
-      ? { title: "Send and pay", text: "Fill in the form, then pay the fee online." }
-      : { title: "Send your request", text: "You do not pay anything on this page." },
+    (await onlinePaymentReady(payments.mode))
+      ? { title: "Send and pay", text: "Fill in the form, confirm your email with a code, then pay the fee online." }
+      : { title: "Send your request", text: "Fill in the form and confirm your email with a code. You do not pay anything on this page." },
     { title: "We confirm the time", text: "We call or message you to fix the exact time." },
     { title: "Talk to us", text: "Meet on Google Meet or Zoom, or by WhatsApp or phone call." },
   ];

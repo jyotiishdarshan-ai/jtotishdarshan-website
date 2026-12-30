@@ -8,10 +8,12 @@ import type { ZodType } from "zod";
 import { saveContent } from "@/actions/admin/content";
 import { ListField, NumberField, SelectField, SwitchField, TextareaField, TextField, type Option } from "@/components/forms/fields";
 import { useActionForm } from "@/components/forms/use-action-form";
+import type { BookSelling } from "@/lib/book-order";
 import type { ContentKind } from "@/lib/content-registry";
 import {
   blogPostSchema, bookSchema, categorySchema, courseSchema, CURRENCIES, faqSchema, galleryItemSchema, LANGUAGES, LEVELS, MODES, SERVICE_ICONS, serviceSchema, testimonialSchema,
 } from "@/lib/validations/content";
+import { BookFields } from "./book-fields";
 import { DateTimeField, FaqRepeat, SeoSection, TagsField, TitleAndSlug } from "./common-fields";
 import { CurriculumField } from "./curriculum-field";
 import { EditorShell, FormSection } from "./editor-shell";
@@ -19,7 +21,7 @@ import { MediaField } from "./media-field";
 import { MonthlyPayment } from "./month-plan-fields";
 import { RichTextField } from "./rich-text-field";
 
-type FieldsProps = { choices: Option[]; isNew: boolean };
+type FieldsProps = { choices: Option[]; isNew: boolean; selling: BookSelling };
 const wide = "sm:col-span-2";
 const STATUS: Option[] = [{ value: "draft", label: "Draft, hidden from the website" }, { value: "published", label: "Published" }];
 const ICON_NAMES: Record<(typeof SERVICE_ICONS)[number], string> = {
@@ -163,20 +165,6 @@ const GalleryFields = () => (
   </FormSection>
 );
 
-const BookFields = () => (
-  <FormSection title="Book">
-    <TextField name="title" label="Title" required className={wide} />
-    <TextField name="author" label="Author" />
-    <TextField name="language" label="Language" placeholder="Hindi" />
-    <TextareaField name="description" label="Short description" hint="One or two sentences about the book." rows={3} className={wide} />
-    <NumberField name="price" label="Price" hint="Leave empty to show no price." nullable />
-    <SelectField name="currency" label="Currency" options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
-    <TextField name="buyUrl" label="Link to buy" placeholder="https://www.amazon.in/..." hint="Leave empty to take orders on WhatsApp." className={wide} />
-    <MediaField name="cover" label="Cover" aspect={2 / 3} className={wide} />
-    <SwitchField name="visible" label="Visible on the website" className={wide} />
-  </FormSection>
-);
-
 const forms: Record<ContentKind, { schema: ZodType<object>; Fields: (props: FieldsProps) => ReactNode }> = {
   course: { schema: courseSchema, Fields: CourseFields },
   service: { schema: serviceSchema, Fields: ServiceFields },
@@ -188,7 +176,7 @@ const forms: Record<ContentKind, { schema: ZodType<object>; Fields: (props: Fiel
   book: { schema: bookSchema, Fields: BookFields },
 };
 
-export function ContentForm({ kind, section, id, values, choices }: { kind: ContentKind; section: string; id: string | null; values: object; choices: Option[] }) {
+export function ContentForm({ kind, section, id, values, choices, selling }: { kind: ContentKind; section: string; id: string | null; values: object; choices: Option[]; selling: BookSelling }) {
   const router = useRouter();
   const { schema, Fields } = forms[kind];
   const { form, submit, busy } = useActionForm({
@@ -204,7 +192,7 @@ export function ContentForm({ kind, section, id, values, choices }: { kind: Cont
   });
   return (
     <EditorShell form={form} onSubmit={submit} busy={busy}>
-      <Fields choices={choices} isNew={!id} />
+      <Fields choices={choices} isNew={!id} selling={selling} />
     </EditorShell>
   );
 }

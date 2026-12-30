@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { orderWay, type BookSelling, type OrderWay } from "@/lib/book-order";
 import type { ContentKind } from "@/lib/content-registry";
 import { connectDB, plain } from "@/lib/db";
 import { finalPrice, formatDate, formatPrice } from "@/lib/format";
@@ -69,6 +70,29 @@ export async function courseRows(): Promise<CourseRow[]> {
   });
 }
 
+export type BookRow = {
+  id: string;
+  title: string;
+  author: string;
+  language: string;
+  image: Media | null;
+  /** Null when no price is shown. */
+  price: string | null;
+  /** Where the button on the website leads. */
+  order: OrderWay;
+  described: boolean;
+  visible: boolean;
+};
+
+export async function bookRows(selling: BookSelling): Promise<BookRow[]> {
+  return plain<BookT[]>(await Book.find().sort(byOrder).lean()).map((b) => ({
+    id: b._id, title: b.title, author: b.author, language: b.language, image: b.cover ?? null,
+    price: b.price === null ? null : b.price === 0 ? "Free" : formatPrice(b.price, b.currency),
+    order: orderWay(b, selling),
+    described: Boolean(b.description), visible: b.visible,
+  }));
+}
+
 type Section = {
   kind: ContentKind;
   title: string;
@@ -129,13 +153,9 @@ export const sections: Record<string, Section> = {
       plain<Faq[]>(await FAQ.find().sort(byOrder).lean()).map((f) => ({ id: f._id, title: f.question, detail: f.answer, toggles: [{ field: "visible", label: "Visible", value: f.visible }] })),
   },
   books: {
-    kind: "book", title: "Books", intro: "Books shown on the homepage. Drag to change the order.", addLabel: "Add book", empty: "Add your first book to show it on the homepage.", sortable: true,
-    rows: async () =>
-      plain<BookT[]>(await Book.find().sort(byOrder).lean()).map((b) => ({
-        id: b._id, title: b.title, image: b.cover,
-        detail: [b.author, b.price === null ? "No price shown" : formatPrice(b.price, b.currency), b.buyUrl ? "" : "Ordered on WhatsApp"].filter(Boolean).join(", "),
-        toggles: [{ field: "visible", label: "Visible", value: b.visible }],
-      })),
+    kind: "book", title: "Books", intro: "Books people can order from your homepage.", addLabel: "Add book", empty: "Add your first book to show it on the homepage.", sortable: true,
+    // The books page has its own list: see bookRows()
+    rows: async () => [],
   },
   gallery: {
     kind: "gallery", title: "Gallery", intro: "Photos from classes, workshops and ceremonies.", addLabel: "Add photo", empty: "Add your first photo.", sortable: true,

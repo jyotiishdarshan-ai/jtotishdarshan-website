@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { rejectSchema } from "@/lib/validations/forms";
+import type { ActionResult } from "@/types";
 import { useRun } from "./use-run";
 
 export type PaymentRow = {
@@ -22,17 +23,17 @@ export type PaymentRow = {
   status: "pending" | "approved" | "rejected"; reason: string; when: string; reviewed: string;
 };
 
-function RejectForm({ payment, onClose }: { payment: PaymentRow; onClose: () => void }) {
+export function RejectForm({ utr, label, reject, onClose }: { utr: string; label: string; reject: (input: { reason: string }) => Promise<ActionResult>; onClose: () => void }) {
   const { form, submit, busy } = useActionForm({
     schema: rejectSchema,
-    defaults: { reason: payment.utr ? "We could not find this UTR in our account. Please check the number and send it again." : "We could not find this payment in our account. Please check the screenshot and send it again, with the UTR if you can." },
-    action: (data) => rejectPayment(payment.id, data),
+    defaults: { reason: utr ? "We could not find this UTR in our account. Please check the number and send it again." : "We could not find this payment in our account. Please check the screenshot and send it again, with the UTR if you can." },
+    action: reject,
     onDone: (_, message) => void toast.success(message),
   });
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate className="grid gap-4 border-t p-4 sm:p-5">
-        <TextareaField name="reason" label="Why? The student will see this" required rows={3} />
+        <TextareaField name="reason" label={label} required rows={3} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="destructive" disabled={busy}>{busy ? "Rejecting…" : "Reject payment"}</Button>
           <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
@@ -43,7 +44,7 @@ function RejectForm({ payment, onClose }: { payment: PaymentRow; onClose: () => 
 }
 
 /** A small preview that opens the whole picture next to what it should show. */
-function Screenshot({ payment: p }: { payment: PaymentRow }) {
+export function Screenshot({ payment: p }: { payment: Pick<PaymentRow, "name" | "amount" | "utr" | "screenshot"> }) {
   const frame = "h-28 w-22 shrink-0 overflow-hidden rounded-lg border bg-muted sm:h-44 sm:w-35";
   if (!p.screenshot) return <div className={`${frame} grid place-content-center justify-items-center gap-1.5 p-2 text-center text-xs text-muted-foreground`}><ImageOff className="size-5" aria-hidden="true" />No screenshot</div>;
   return (
@@ -66,7 +67,7 @@ function Screenshot({ payment: p }: { payment: PaymentRow }) {
   );
 }
 
-const Detail = ({ label, className, children }: { label: string; className?: string; children: ReactNode }) => (
+export const Detail = ({ label, className, children }: { label: string; className?: string; children: ReactNode }) => (
   <div className={className}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words">{children}</dd></div>
 );
 
@@ -95,7 +96,7 @@ export function PaymentCard({ payment: p }: { payment: PaymentRow }) {
         </div>
       </div>
       <Details payment={p} onCopy={() => void copy()} className="border-t p-4 sm:hidden" />
-      {rejecting && p.status === "pending" ? <RejectForm payment={p} onClose={() => setRejecting(false)} /> : (
+      {rejecting && p.status === "pending" ? <RejectForm utr={p.utr} label="Why? The student will see this" reject={(data) => rejectPayment(p.id, data)} onClose={() => setRejecting(false)} /> : (
         <div className="flex flex-wrap items-center gap-2 border-t bg-muted/40 px-4 py-3 sm:px-5">
           {p.phone && <Button asChild size="sm" variant="outline"><a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}><Phone /> Call</a></Button>}
           {p.whatsapp && <Button asChild size="sm" variant="outline"><a href={p.whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> WhatsApp</a></Button>}

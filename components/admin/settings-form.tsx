@@ -16,11 +16,14 @@ import { cn } from "@/lib/utils";
 import { PAGE_KEYS, settingsSchemas, type HomeSection, type SettingsKey, type SiteSettings } from "@/lib/validations/settings";
 import { EditorShell, FormSection } from "./editor-shell";
 import { MediaField } from "./media-field";
+import { RazorpayKeys, type RazorpayInfo } from "./razorpay-keys";
 import { RepeatField } from "./repeat-field";
 import { RichTextField } from "./rich-text-field";
 import { SortableItem, SortableList } from "./sortable";
 
 const wide = "sm:col-span-2";
+/** Only the payments group needs this. */
+type FieldsProps = { razorpay?: RazorpayInfo };
 
 function ColorField({ name, label, hint }: { name: string; label: string; hint: string }) {
   const id = useId();
@@ -137,19 +140,25 @@ const Seo = () => (
   </FormSection>
 );
 
-function Payments() {
-  const mode = useWatch({ name: "mode" }) as SiteSettings["payments"]["mode"];
+const PAYMENT_CHOICES = [{ value: "whatsapp", label: "WhatsApp message" }, { value: "upi", label: "QR code or UPI, with a screenshot" }, { value: "razorpay", label: "Razorpay: card, UPI, net banking" }];
+
+function Payments({ razorpay }: FieldsProps) {
+  const chosen = useWatch({ name: ["mode", "bookMode"] }) as SiteSettings["payments"]["mode"][];
   return (
   <>
-    <FormSection title="Payments" hint="Razorpay needs its keys in the environment variables before it can be switched on. See the README.">
-      <SelectField name="mode" label="How people pay" className={wide} options={[{ value: "whatsapp", label: "Enquire or pay through WhatsApp" }, { value: "upi", label: "Pay by QR code or UPI, then you verify" }, { value: "razorpay", label: "Pay online with Razorpay" }]} />
+    <FormSection title="How people pay" hint="Choose a way for each. The website shows the matching page as soon as you save.">
+      <SelectField name="mode" label="Courses" options={PAYMENT_CHOICES} hint="Consultations are also paid online when this is Razorpay." />
+      <SelectField name="bookMode" label="Books" options={PAYMENT_CHOICES} hint="Orders arrive under Book orders. A book with a shop link still opens the shop." />
       <TextareaField name="note" label="Text shown when payment is arranged by message" rows={3} className={wide} hint="On the enroll page in WhatsApp mode, and on booking forms unless Razorpay is on." />
     </FormSection>
-    {mode === "upi" && (
-      <FormSection title="QR code and UPI" hint="Students scan this, pay, and send you a screenshot of the payment. Check it under Payments in the menu; approving it opens the course for them.">
+    {chosen.includes("razorpay") && razorpay && (
+      <FormSection title="Razorpay"><RazorpayKeys status={razorpay} /></FormSection>
+    )}
+    {chosen.includes("upi") && (
+      <FormSection title="QR code and UPI" hint="People scan this, pay, and send you a screenshot. Check courses under Payments and books under Book orders.">
         <MediaField name="upiQr" label="QR code" className={wide} hint="Save it from your UPI app and crop away everything around the code. Then scan it once yourself to test it." />
-        <TextField name="upiId" label="UPI ID" placeholder="name@okhdfcbank" spellCheck={false} autoCapitalize="none" hint="For students on a phone, who cannot scan their own screen." />
-        <TextField name="upiName" label="Name on the account" hint="Students compare this with the name their app shows." />
+        <TextField name="upiId" label="UPI ID" placeholder="name@okhdfcbank" spellCheck={false} autoCapitalize="none" hint="For people on a phone, who cannot scan their own screen." />
+        <TextField name="upiName" label="Name on the account" hint="Buyers compare this with the name their app shows." />
       </FormSection>
     )}
   </>
@@ -280,14 +289,14 @@ function Homepage() {
   );
 }
 
-const groups: Record<SettingsKey, () => ReactNode> = {
+const groups: Record<SettingsKey, (props: FieldsProps) => ReactNode> = {
   general: General, theme: ThemeFields, contact: Contact, navigation: Navigation, announcement: Announcement, seo: Seo, payments: Payments,
   labels: Labels, about: About, pages: Pages, legal: Legal, homepage: Homepage,
 };
 
-export function SettingsForm<K extends SettingsKey>({ group, values }: { group: K; values: SiteSettings[K] }) {
+export function SettingsForm<K extends SettingsKey>({ group, values, razorpay }: { group: K; values: SiteSettings[K] } & FieldsProps) {
   const router = useRouter();
-  const Fields: () => ReactNode = groups[group];
+  const Fields: (props: FieldsProps) => ReactNode = groups[group];
   const { form, submit, busy } = useActionForm({
     schema: settingsSchemas[group] as unknown as ZodType<Record<string, unknown>>,
     defaults: values as Record<string, unknown>,
@@ -300,7 +309,7 @@ export function SettingsForm<K extends SettingsKey>({ group, values }: { group: 
   });
   return (
     <EditorShell form={form} onSubmit={submit} busy={busy} extra={<Button asChild variant="outline" className="max-sm:hidden"><a href="/" target="_blank">View website</a></Button>}>
-      <Fields />
+      <Fields razorpay={razorpay} />
     </EditorShell>
   );
 }

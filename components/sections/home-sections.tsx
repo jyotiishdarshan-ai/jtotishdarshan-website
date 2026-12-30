@@ -12,6 +12,7 @@ import { Rise } from "@/components/shared/motion";
 import { PostCard } from "@/components/shared/post-card";
 import { ServiceCard } from "@/components/shared/service-card";
 import { Button } from "@/components/ui/button";
+import { getBookSelling } from "@/lib/book-selling";
 import { getBooks, getCourses, getFaqs, getPosts, getService, getServices, getSettings, getTestimonials } from "@/lib/data";
 import { whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -162,7 +163,7 @@ async function Consultation({ section }: Props) {
 }
 
 async function Books({ section }: Props) {
-  const [all, { contact, labels }] = await Promise.all([getBooks(), getSettings()]);
+  const [all, { contact, labels }, selling] = await Promise.all([getBooks(), getSettings(), getBookSelling()]);
   const books = all.slice(0, section.limit);
   const ask = whatsappLink(contact.whatsappNumber, "Namaste, I would like to know about your books.");
   return (
@@ -170,8 +171,8 @@ async function Books({ section }: Props) {
       <div className="wrap">
         <Heading section={section} />
         {books.length ? (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {books.map((b) => <li key={b._id}><BookCard book={b} whatsappNumber={contact.whatsappNumber} /></li>)}
+          <ul className={cn("grid gap-6", books.length > 1 && "sm:grid-cols-2", books.length > 2 && "lg:grid-cols-3", books.length > 3 && books.length !== 6 && "xl:grid-cols-4")}>
+            {books.map((b) => <li key={b._id}><BookCard book={b} selling={selling} wide={books.length === 1} /></li>)}
           </ul>
         ) : (
           <div className="flex flex-col items-start justify-between gap-5 rounded-xl border border-dashed p-6 sm:p-8 md:flex-row md:items-center">

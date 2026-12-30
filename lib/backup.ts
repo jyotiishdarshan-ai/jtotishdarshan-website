@@ -8,7 +8,7 @@ import { plural } from "@/lib/format";
 import { cleanHtml } from "@/lib/html";
 import { settingsSchemas } from "@/lib/validations/settings";
 import {
-  Backup, BlogPost, Book, Booking, Category, Course, Enquiry, Enrollment, FAQ, GalleryItem, Payment, PaymentProof, Service, SiteSettingsModel, Testimonial, User,
+  Backup, BlogPost, Book, BookOrder, Booking, Category, Course, Enquiry, Enrollment, FAQ, GalleryItem, Payment, PaymentProof, Service, SiteSettingsModel, Testimonial, User,
   type BackupDoc,
 } from "@/models";
 
@@ -23,16 +23,16 @@ type Collections = Partial<Record<CollectionKey, Row[]>>;
 type Snapshot = { takenAt: Date; collections: Collections };
 
 /**
- * Everything the website stores, except email codes, rate limits, the backups themselves, and admin accounts.
+ * Everything the website stores, except the Razorpay keys, email codes, rate limits, the backups themselves, and admin accounts.
  * Leaving admins out means a restore can never lock you out, and a file can never add an admin.
  */
 const COLLECTIONS = {
   students: User, categories: Category, courses: Course, services: Service, posts: BlogPost, testimonials: Testimonial, faqs: FAQ, gallery: GalleryItem, books: Book,
-  enquiries: Enquiry, bookings: Booking, enrollments: Enrollment, payments: Payment, paymentProofs: PaymentProof, settings: SiteSettingsModel,
+  enquiries: Enquiry, bookings: Booking, enrollments: Enrollment, payments: Payment, paymentProofs: PaymentProof, bookOrders: BookOrder, settings: SiteSettingsModel,
 } as unknown as Record<CollectionKey, Model<Row>>;
 type CollectionKey =
   | "students" | "categories" | "courses" | "services" | "posts" | "testimonials" | "faqs" | "gallery" | "books"
-  | "enquiries" | "bookings" | "enrollments" | "payments" | "paymentProofs" | "settings";
+  | "enquiries" | "bookings" | "enrollments" | "payments" | "paymentProofs" | "bookOrders" | "settings";
 const KEYS = Object.keys(COLLECTIONS) as CollectionKey[];
 const filterFor = (key: CollectionKey) => (key === "students" ? { role: { $ne: "admin" } } : {});
 
