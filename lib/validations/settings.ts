@@ -80,17 +80,26 @@ export const defaultSeoSchema = z.object({
   ogImage: mediaSchema.nullable(),
 });
 
+export const PAYMENT_MODES = ["whatsapp", "upi", "razorpay"] as const;
 export const paymentSettingsSchema = z
   .object({
-    mode: z.enum(["whatsapp", "upi", "razorpay"]),
+    /** For courses. Consultations use only its Razorpay choice. */
+    mode: z.enum(PAYMENT_MODES),
+    bookMode: z.enum(PAYMENT_MODES),
     note: text(400),
     upiQr: mediaSchema.nullable(),
     upiId: z.string().trim().max(100).regex(/^([\w.-]{2,}@[a-z][\w.-]+)?$/i, "Enter a UPI ID like name@okhdfcbank"),
     upiName: text(120),
   })
   .superRefine((v, ctx) => {
-    if (v.mode === "upi" && !v.upiQr && !v.upiId) ctx.addIssue({ code: "custom", path: ["upiQr"], message: "Upload your QR code, or add a UPI ID" });
+    if ((v.mode === "upi" || v.bookMode === "upi") && !v.upiQr && !v.upiId) ctx.addIssue({ code: "custom", path: ["upiQr"], message: "Upload your QR code, or add a UPI ID" });
   });
+
+export const razorpayKeysSchema = z.object({
+  keyId: z.string().trim().max(100).regex(/^rzp_(test|live)_[A-Za-z0-9]+$/, "It starts with rzp_test_ or rzp_live_"),
+  keySecret: z.string().trim().min(10, "Paste the key secret").max(200),
+  webhookSecret: z.string().trim().max(200),
+});
 
 export const aboutSchema = z.object({
   name: text(120),

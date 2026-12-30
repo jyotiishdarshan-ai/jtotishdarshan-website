@@ -48,7 +48,7 @@ export default function ServicePage({ params }: Props) {
 async function ServiceDetail({ slug }: { slug: string }) {
   const [service, services, settings] = await Promise.all([getService(slug), getServices(), getSettings()]);
   if (!service) notFound();
-  const online = onlinePaymentReady(settings.payments.mode) && Boolean(service.price);
+  const online = (await onlinePaymentReady(settings.payments.mode)) && Boolean(service.price);
   // Without a fee there is nothing to book yet, so the visitor asks for details instead.
   const enquire = service.price === null;
   const actionLabel = enquire ? "Connect for more information" : settings.labels.book;

@@ -24,10 +24,10 @@ The seed script only fills what is empty. Running it again never overwrites your
 | `NEXTAUTH_SECRET` | Yes | Long random text that protects logins. Create one with `npx auth secret` |
 | `NEXTAUTH_URL` | Yes | Public address of the site, without a slash at the end |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For uploads | From the Cloudinary dashboard, under API Keys |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Yes, when live | Sends the sign-up and forgot-password codes. For Gmail use `smtp.gmail.com`, `465`, your address and an [App Password](https://myaccount.google.com/apppasswords). Without them, `npm run dev` prints the codes in the terminal, and the live site cannot send codes |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Yes, when live | Sends the sign-up, forgot-password and consultation booking codes. Without them the live site cannot take bookings. For Gmail use `smtp.gmail.com`, `465`, your address and an [App Password](https://myaccount.google.com/apppasswords). Without them, `npm run dev` prints the codes in the terminal, and the live site cannot send codes |
 | `MAIL_FROM` | No | Sender address, if different from `SMTP_USER` |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | For seeding | The first admin account. Used only by `npm run seed` |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | For online payment | Leave empty to take payment through WhatsApp |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Optional | The keys can also be entered in the admin panel, under Settings, Payments |
 
 Restart the server after changing any of these.
 
@@ -64,10 +64,12 @@ A UTR can only be used once. A payment sent without one has no such check, so co
 
 To take payment online with Razorpay:
 
-1. Add the three `RAZORPAY_` variables. Use test keys first.
-2. In the Razorpay dashboard, add a webhook for `https://your-domain/api/razorpay/webhook` with the events `payment.captured` and `order.paid`. Its secret is `RAZORPAY_WEBHOOK_SECRET`.
+1. In the admin panel, open **Settings, Payments**, choose Razorpay for courses, books or both, and press **Add keys**. The keys are checked with Razorpay and stored encrypted with `NEXTAUTH_SECRET`; if that changes, enter them again. They are not part of backups. The three `RAZORPAY_` variables still work and are used when no keys are saved in the panel. Use test keys first.
+2. In the Razorpay dashboard, add a webhook for `https://your-domain/api/razorpay/webhook` with the events `payment.captured` and `order.paid`. Enter its secret with the keys.
 3. Turn on automatic capture in Razorpay.
-4. In the admin panel, open **Settings, Payments** and choose Razorpay.
+4. Press **Save** in **Settings, Payments**.
+
+Books have their own choice there: WhatsApp, QR code or UPI, or Razorpay. With the last two, a buyer orders without an account and gives a delivery address. Orders arrive under **Book orders**: check a UPI payment first, then mark the book as sent. A book with a shop link always opens that shop, and a book without a price is always sold on WhatsApp.
 
 To let students pay month by month, open the course in the admin panel, turn on **Monthly payment**, set the number of months and the price of one month, then choose a month for each chapter. Students can still pay the full price once. A student sees only the months paid for, whichever way payment is taken. For cash or WhatsApp payments, open more months under **Students**.
 
@@ -117,4 +119,4 @@ Under **Account** in the admin panel, **Back up now** saves all content, setting
 
 How editing works: public pages are cached. Every admin action checks the role, validates with Zod, saves, then calls `refreshSite()` in `lib/refresh.ts`, so the change shows on the next page load. Content changed directly in the database can take up to an hour to appear.
 
-Security: student and admin logins are separate, and each accepts only its own accounts. `proxy.ts` shows a 404 for `/jyotish-admin` to anyone not logged in as an admin, and each admin page and action checks the role again against the database. Sign-up and password resets need a 6-digit email code that works once, for 10 minutes and 5 tries. Login, registration, codes and public forms are rate limited. Rich text is cleaned on the server before it is stored.
+Security: student and admin logins are separate, and each accepts only its own accounts. `proxy.ts` shows a 404 for `/jyotish-admin` to anyone not logged in as an admin, and each admin page and action checks the role again against the database. Sign-up, password resets and consultation bookings need a 6-digit email code that works once, for 10 minutes and 5 tries. Login, registration, codes and public forms are rate limited. Rich text is cleaned on the server before it is stored.

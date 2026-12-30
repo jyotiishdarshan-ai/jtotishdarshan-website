@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_COPIES } from "@/lib/book-order";
 import { objectIdSchema, optionalEmail, phoneSchema } from "./common";
 
 const name = z.string().trim().min(2, "Add your name").max(120);
@@ -25,7 +26,7 @@ export const bookingSchema = z.object({
   service: objectIdSchema.or(z.literal("")).refine((v) => v !== "", "Choose a service"),
   name,
   phone: phoneSchema,
-  email: optionalEmail,
+  email,
   mode: z.enum(CONSULT_MODES),
   // "Today" starts and ends at different times around the world, so the last place on Earth to finish it counts.
   preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date")
@@ -46,6 +47,7 @@ export const registerSchema = z.object({ name, email, phone: phoneSchema, passwo
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
+export const bookingWithCodeSchema = bookingSchema.extend(codeSchema.shape);
 export const registerWithCodeSchema = registerSchema.extend(codeSchema.shape);
 export const forgotPasswordSchema = z.object({ email });
 export const newPasswordSchema = codeSchema.extend({ password });
@@ -66,7 +68,21 @@ export const utrSchema = z.object({ utr: utrLike(/^(?=.*\d{6})[A-Z0-9]{10,35}$/)
 export const optionalUtrSchema = z.object({ utr: utrLike(/^$|^(?=.*\d{6})[A-Z0-9]{10,35}$/) });
 /** What the UPI form sends. `screenshot` is the id of a finished upload, or empty. */
 export const paymentProofSchema = optionalUtrSchema.extend({ screenshot: z.string().max(300) });
-export const rejectSchema = z.object({ reason: z.string().trim().min(5, "Tell the student what was wrong").max(300) });
+/** An order for a book. `expected` is the total the buyer saw. */
+export const bookOrderSchema = z.object({
+  name,
+  phone: phoneSchema,
+  email: optionalEmail,
+  address: z.string().trim().min(10, "Add your full address").max(500),
+  pincode: z.string().trim().min(3, "Add your PIN code").max(12).regex(/^[A-Za-z0-9 -]+$/, "Enter a valid PIN code"),
+  quantity: z.number().int().min(1).max(MAX_COPIES),
+  note: z.string().trim().max(500),
+  expected: z.number(),
+  screenshot: z.string().max(300),
+  utr: optionalUtrSchema.shape.utr,
+  website: trap,
+});
+export const rejectSchema = z.object({ reason: z.string().trim().min(5, "Say what was wrong").max(300) });
 
 export const reviewSchema = z.object({
   course: objectIdSchema,

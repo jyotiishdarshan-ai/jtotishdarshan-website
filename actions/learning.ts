@@ -12,12 +12,12 @@ import { isMonthOpen, monthOf, monthsLabel, monthsLeft, quote } from "@/lib/mont
 import { readScreenshot, signScreenshot } from "@/lib/payment-screenshot";
 import { upiReady } from "@/lib/upi";
 import { allowRequest } from "@/lib/rate-limit";
-import { createRazorpayOrder, onlinePaymentReady, razorpayKeyId } from "@/lib/razorpay";
+import { createRazorpayOrder, onlinePaymentReady } from "@/lib/razorpay";
 import { getCurrentStudent, getCurrentUser } from "@/lib/session";
 import { getPaidMonths } from "@/lib/student";
 import { objectIdSchema } from "@/lib/validations/common";
 import { paymentProofSchema, reviewSchema } from "@/lib/validations/forms";
-import { Course, Enrollment, Payment, PaymentProof, Testimonial } from "@/models";
+import { BookOrder, Course, Enrollment, Payment, PaymentProof, Testimonial } from "@/models";
 import type { ActionResult, Checkout } from "@/types";
 
 const COURSE_PRICE = "title price discountPrice monthlyPlan months monthlyPrice currency";
@@ -48,12 +48,12 @@ export async function startEnrollment(courseId: string, months: number | null = 
       return done({ checkout: null });
     }
     const settings = await getSettings();
-    if (!onlinePaymentReady(settings.payments.mode)) return fail("Online payment is not available. Please message us to enroll.");
+    if (!(await onlinePaymentReady(settings.payments.mode))) return fail("Online payment is not available. Please message us to enroll.");
     const order = await createRazorpayOrder(Math.round(price * 100), course.currency, `course_${Date.now()}`);
     await Payment.create({ purpose: "course", user: user.id, course: courseId, amount: order.amount, currency: order.currency, orderId: order.id, fromMonth, toMonth });
     return done({
       checkout: {
-        keyId: razorpayKeyId(), orderId: order.id, amount: order.amount, currency: order.currency, name: settings.general.siteName,
+        keyId: order.keyId, orderId: order.id, amount: order.amount, currency: order.currency, name: settings.general.siteName,
         description: [course.title, monthsLabel(fromMonth, toMonth)].filter(Boolean).join(", "), prefill: { name: user.name, email: user.email, contact: user.phone },
       },
     });
@@ -98,6 +98,7 @@ export async function submitPaymentProof(courseId: string, input: unknown, month
     if (!picture && isCloudinaryConfigured()) return fail("Add a screenshot of your payment.");
     const reference = utr || picture?.publicId;
     if (!reference) return fail("Enter the UTR of your payment.", { utr: "Enter the UTR or transaction ID" });
+    if (utr && (await BookOrder.exists({ utr, status: { $in: ["pending", "paid", "sent"] } }))) return fail("This payment was already used.", { utr: "This number was already sent. Check it, or message us." });
     // The price always comes from the database, never from the browser.
     await PaymentProof.create({
       user: user.id, course: courseId, courseTitle: course.title, name: user.name, email: user.email, phone: user.phone,

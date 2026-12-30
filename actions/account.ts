@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { done, fail, parseInput } from "@/lib/action";
 import { signIn, signOut } from "@/lib/auth";
 import { canSendMail } from "@/lib/mailer";
-import { redeemCode, sendCode, type CodePurpose } from "@/lib/otp";
+import { allowCode, MAIL_OFF, redeemCode, sendCode, TOO_MANY_CODES, WRONG_CODE } from "@/lib/otp";
 import { samePhone } from "@/lib/phone";
 import { allowForm, allowRequest, clearRequests } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/session";
@@ -45,13 +45,6 @@ export async function adminLogin(input: unknown) {
 
 const EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
 const PHONE_TAKEN = "An account with this mobile number already exists. Log in instead, or use another number.";
-const MAIL_OFF = "We cannot send emails right now. Please message us on the contact page.";
-const TOO_MANY_CODES = "Too many codes requested. Please try again in an hour.";
-const WRONG_CODE = "This code is incorrect or has expired. Check it, or ask for a new one.";
-
-async function allowCode(purpose: CodePurpose, email: string) {
-  return (await allowForm(`code-${purpose}`, 15, 3600)) && (await allowRequest(`code-${purpose}-email`, email, 5, 3600));
-}
 
 /** Sign-up, step 1: checks the details and emails a code. Nothing is saved to the account list yet. */
 export async function sendSignupCode(input: unknown): Promise<ActionResult> {

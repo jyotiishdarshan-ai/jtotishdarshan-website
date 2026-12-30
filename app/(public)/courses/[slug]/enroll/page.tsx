@@ -49,7 +49,7 @@ async function Enroll({ slug, wanted }: { slug: string; /** Months chosen in the
   const proof = user && !enrolled ? await PaymentProof.findOne({ user: user.id, course: course._id }).sort({ createdAt: -1 }).lean() : null;
   const pending = proof?.status === "pending" ? proof : null;
   const upi = !free && upiReady(settings.payments, course.currency);
-  const selfServe = free || upi || onlinePaymentReady(settings.payments.mode);
+  const selfServe = free || upi || (await onlinePaymentReady(settings.payments.mode));
   const path = `/courses/${slug}/enroll`;
   const here = count === null ? path : `${path}?months=${count}`;
   const whatsapp = whatsappLink(settings.contact.whatsappNumber, `Namaste, I would like to ${paid ? "pay for" : "enroll in"}: ${bought}.`);
